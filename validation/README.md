@@ -128,7 +128,7 @@ case is compatible with only draft-03, plus draft-07 through draft2020-12.
 
 **Example**: `"compatibility": "=3,7,<=2020"`
 
-Contraints can be open-ended on both ends. This example indicates that the test
+Constraints can be open-ended on both ends. This example indicates that the test
 case is compatible up to draft-03, as well as draft-07 and later.
 
 **Example**: `"compatibility": "<=3,7"`
