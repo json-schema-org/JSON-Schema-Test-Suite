@@ -78,6 +78,16 @@
                     "description": "an invalid time string in date-time format",
                     "data": "2020-11-28T23:55:45Z",
                     "valid": false
+                },
+                {
+                    "description": "an invalid time string with unpadded components",
+                    "data": "1:2:3",
+                    "valid": false
+                },
+                {
+                    "description": "an invalid time string with a non-ASCII digit",
+                    "data": "08:3\u0660:06",
+                    "valid": false
                 }
             ]
         },
