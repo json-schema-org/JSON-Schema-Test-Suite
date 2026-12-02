@@ -269,6 +269,22 @@
                     "comment": "RFC 3339 section 5.6: no production of date-time emits whitespace",
                     "data": "1985-04-12T23:20:50Z ",
                     "valid": false
+                },
+                {
+                    "description": "an RFC 9557 time-zone suffix is invalid",
+                    "comment": "RFC 3339 date-time has no suffix. json-schema-org/json-schema-spec#1800 removed RFC 9557 suffix support from date-time.",
+                    "data": "2022-07-08T00:14:07Z[Europe/London]",
+                    "valid": false
+                },
+                {
+                    "description": "an RFC 9557 critical time-zone suffix is invalid",
+                    "data": "2022-07-08T00:14:07+01:00[!Europe/Paris]",
+                    "valid": false
+                },
+                {
+                    "description": "an RFC 9557 suffix-tag is invalid",
+                    "data": "2022-07-08T00:14:07Z[u-ca=chinese]",
+                    "valid": false
                 }
             ]
         }
