@@ -77,16 +77,21 @@ UNKNOWN_KEYWORD_TEST_CASES = {
 
 
 def dialect_applies(compatibility: str | None, target: int) -> bool:
-    is_valid: bool = True
+    if not compatibility:
+        return True
 
-    for constraint in (compatibility.split(",") if compatibility else []):
-        match = re.search(r"(?P<operator><=|>=|=)?(?P<version>\d+)", constraint)
+    constraints: list[tuple[str, int]] = []
+    for constraint in compatibility.split(","):
+        match = re.fullmatch(r"(?P<operator><=|>=|=)?(?P<version>\d+)", constraint)
         if not match:
             raise ValueError(f"Invalid compatibility string: {compatibility}")
 
         operator: str = match.group("operator") or ">="
         version: int = int(match.group("version"))
+        constraints.append((operator, version))
 
+    is_valid: bool = True
+    for operator, version in constraints:
         if operator == ">=":
             is_valid = target >= version
         elif operator == "<=":
@@ -492,6 +497,25 @@ class SchemaKeywordsChecks(unittest.TestCase):
         schema = {"$schema": "https://example.com/custom", "minimum": 1}
         found = set(schema_keywords(schema, DIALECT_SPECIFICATIONS["2019"]))
         self.assertEqual(found, {("2019", "$schema"), ("2019", "minimum")})
+
+
+class DialectAppliesChecks(unittest.TestCase):
+    def test_valid_compatibility_constraints(self):
+        self.assertTrue(dialect_applies(None, 2020))
+        self.assertTrue(dialect_applies("", 3))
+        self.assertTrue(dialect_applies("6,<=2019", 7))
+        self.assertFalse(dialect_applies("6,<=2019", 2020))
+        self.assertTrue(dialect_applies("<=3,7", 3))
+        self.assertFalse(dialect_applies("<=3,7", 4))
+        self.assertTrue(dialect_applies("<=3,7", 7))
+        self.assertTrue(dialect_applies("=4", 4))
+        self.assertFalse(dialect_applies("=4", 6))
+
+    def test_rejects_malformed_or_partial_constraints(self):
+        for invalid in ("<7", "foo7bar", "6, <=2019", "<=3,invalid", "7,"):
+            with self.subTest(compatibility=invalid):
+                with self.assertRaises(ValueError):
+                    dialect_applies(invalid, 3)
 
 
 class ValidationSuiteChecks(unittest.TestCase):
