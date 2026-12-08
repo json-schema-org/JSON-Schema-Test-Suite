@@ -160,6 +160,68 @@
             ]
         },
         {
+            "description": "prefixItems + contains",
+            "compatibility": "2020",
+            "comment": "contains applies to the whole array, whether or not the array is as long as the tuple",
+            "schema": {
+                "prefixItems": [{ "type": "integer" }, { "type": "integer" }],
+                "contains": { "type": "string" }
+            },
+            "tests": [
+                {
+                    "description": "empty array is invalid",
+                    "data": [],
+                    "valid": false
+                },
+                {
+                    "description": "array shorter than the tuple with no matching item is invalid",
+                    "data": [1],
+                    "valid": false
+                },
+                {
+                    "description": "array as long as the tuple with no matching item is invalid",
+                    "data": [1, 2],
+                    "valid": false
+                },
+                {
+                    "description": "matching item after the tuple is valid",
+                    "data": [1, 2, "foo"],
+                    "valid": true
+                }
+            ]
+        },
+        {
+            "description": "items (tuple) + contains",
+            "compatibility": "6,<=2019",
+            "comment": "contains applies to the whole array, whether or not the array is as long as the tuple",
+            "schema": {
+                "items": [{ "type": "integer" }, { "type": "integer" }],
+                "contains": { "type": "string" }
+            },
+            "tests": [
+                {
+                    "description": "empty array is invalid",
+                    "data": [],
+                    "valid": false
+                },
+                {
+                    "description": "array shorter than the tuple with no matching item is invalid",
+                    "data": [1],
+                    "valid": false
+                },
+                {
+                    "description": "array as long as the tuple with no matching item is invalid",
+                    "data": [1, 2],
+                    "valid": false
+                },
+                {
+                    "description": "matching item after the tuple is valid",
+                    "data": [1, 2, "foo"],
+                    "valid": true
+                }
+            ]
+        },
+        {
             "description": "contains with false if subschema",
             "compatibility": "7",
             "schema": {
