@@ -17,6 +17,30 @@ The recommended workflow of this test suite is to clone the `main` branch of
 this repository as a `git submodule` or `git subtree`. The `main` branch is
 always stable.
 
+### Keeping the Suite Up to Date
+
+Releases of this repository are published only to generate DOIs, so follow
+`main` rather than waiting for a release.
+
+If you include the suite as a `git submodule` in a GitHub repository,
+[Dependabot](https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file)
+can open a pull request whenever the suite changes. Add the following to your
+repository's `.github/dependabot.yml`:
+
+```yaml
+version: 2
+updates:
+  - package-ecosystem: "gitsubmodule"
+    directory: "/"
+    schedule:
+      interval: "daily"
+```
+
+Dependabot updates the submodule to the latest commit of the branch set for it
+in `.gitmodules`, or of `main` if no branch is set. Dependabot does not support
+`git subtree`
+([dependabot/dependabot-core#3741](https://github.com/dependabot/dependabot-core/issues/3741)).
+
 ## Test Suites
 
 This repository contains multiple test suites, each focusing on a different
