@@ -12,7 +12,10 @@ import json
 import re
 import sys
 
-from uritemplate import URITemplate
+try:
+    from uritemplate import URITemplate
+except ImportError:
+    URITemplate = None  # type: ignore[assignment]
 
 
 BASE_DIR = Path(__file__).parent
@@ -40,6 +43,8 @@ def urls(dialect: str) -> dict[str, URITemplate]:
     """
     Retrieve the version-specific URLs for specifications.
     """
+    if URITemplate is None:
+        raise RuntimeError("uritemplate is required to expand specification URLs")
     version_key = DIALECT_TO_VERSION_KEY[dialect]
     for_version = {**URLS["json-schema"][version_key], **URLS["external"]}
     return {k: URITemplate(v) for k, v in for_version.items()}
@@ -64,20 +69,31 @@ def annotation(
     else:
         additional = ""
 
-    relative = path.relative_to(VALIDATION_DIR.parent).as_posix()
+    try:
+        relative = path.relative_to(VALIDATION_DIR.parent).as_posix()
+    except ValueError:
+        relative = path.as_posix()
     return f"::{level} file={relative},line={line}{additional}::{message}\n"
 
 
 def line_number_of(path: Path, case: dict[str, Any]) -> int:
     """
-    Crudely find the line number of a test case.
+    Find the 1-based line number of a test case description.
     """
+    description = case["description"]
+    targets = (
+        json.dumps(description),
+        json.dumps(description, ensure_ascii=False),
+    )
     with path.open(encoding="utf-8") as file:
-        description = case["description"]
-        return next(
-            (i + 1 for i, line in enumerate(file, 1) if description in line),
-            1,
-        )
+        lines = list(file)
+    for i, line in enumerate(lines, 1):
+        if '"description"' in line and any(target in line for target in targets):
+            return i
+    return next(
+        (i for i, line in enumerate(lines, 1) if description in line),
+        1,
+    )
 
 def extract_kind_and_spec(key: str) -> tuple[str, str]:
     """
@@ -102,23 +118,38 @@ def applicable_dialects(compatibility: str) -> list[str]:
     ]
 
 
-def main():
-    # Clear annotations which may have been emitted by a previous run.
-    sys.stdout.write("::remove-matcher owner=me::\n")
+def targets_unreleased_dialect(compatibility: str) -> bool:
+    """
+    Return whether compatibility references a dialect newer than the latest released one.
+    """
+    latest_released = int(checker.DIALECT_ORDER[-1])
+    for constraint in (compatibility.split(",") if compatibility else []):
+        match = re.search(r"(?P<operator><=|>=|=)?(?P<version>\d+)", constraint)
+        if match and int(match.group("version")) > latest_released:
+            return True
+    return False
 
-    for path in sorted(TESTS.rglob("*.json")):
+
+def main(tests_dir: Path = TESTS, stream: Any = None):
+    if stream is None:
+        stream = sys.stdout
+
+    # Clear annotations which may have been emitted by a previous run.
+    stream.write("::remove-matcher owner=me::\n")
+
+    for path in sorted(tests_dir.rglob("*.json")):
         try:
             contents = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as error:
-            error = annotation(
+            err_annotation = annotation(
                 level="error",
                 path=path,
                 line=error.lineno,
-                col=error.pos + 1,
+                col=error.colno,
                 title=str(error),
                 message=f"cannot load {path}"
             )
-            sys.stdout.write(error)
+            stream.write(err_annotation)
             continue
 
         cases = contents["tests"] if isinstance(contents, dict) else contents
@@ -128,7 +159,8 @@ def main():
             if specifications is None:
                 continue
 
-            dialects = applicable_dialects(test_case.get("compatibility", ""))
+            compatibility = test_case.get("compatibility", "")
+            dialects = applicable_dialects(compatibility)
 
             for each in specifications:
                 each = dict(each)
@@ -138,6 +170,10 @@ def main():
                 (kind, spec) = extract_kind_and_spec(key)
 
                 if kind in URLS["external"]:
+                    if URITemplate is None:
+                        raise RuntimeError(
+                            "uritemplate is required to expand specification URLs"
+                        )
                     templates = [URITemplate(URLS["external"][kind])]
                 else:
                     templates = [
@@ -147,14 +183,16 @@ def main():
                     ]
 
                 if not templates:
-                    error = annotation(
+                    if not dialects and targets_unreleased_dialect(compatibility):
+                        continue
+                    err_annotation = annotation(
                         level="error",
                         path=path,
                         line=line_number_of(path, test_case),
                         title=f"unsupported template '{kind}'",
                         message=f"cannot find a URL template for '{kind}'"
                     )
-                    sys.stdout.write(error)
+                    stream.write(err_annotation)
                     continue
 
                 seen = set()
@@ -168,7 +206,7 @@ def main():
                     seen.add(url)
 
                     message = f"{url}\n\n{quote}" if quote else url
-                    sys.stdout.write(
+                    stream.write(
                         annotation(
                             path=path,
                             line=line_number_of(path, test_case),

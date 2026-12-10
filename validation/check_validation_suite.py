@@ -10,12 +10,16 @@ Mirrors the logic of bin/jsonschema_suite but targets the new
 validation/ directory and understands the compatibility field.
 """
 
+import importlib.machinery
+import importlib.util
+import io
 import json
 import re
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 try:
     import jsonschema.validators
@@ -528,6 +532,170 @@ class SchemaKeywordsChecks(unittest.TestCase):
         schema = {"$schema": "https://example.com/custom", "minimum": 1}
         found = set(schema_keywords(schema, DIALECT_SPECIFICATIONS["2019"]))
         self.assertEqual(found, {("2019", "$schema"), ("2019", "minimum")})
+
+
+class _SimpleURITemplate:
+    def __init__(self, template: str):
+        self.template = template
+
+    def expand(self, **kwargs: str) -> str:
+        return self.template.format(**kwargs)
+
+
+def _load_annotate_module():
+    path = ROOT_DIR / "annotate-specification-links"
+    loader = importlib.machinery.SourceFileLoader(
+        "annotate_specification_links", str(path),
+    )
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+class AnnotateSpecificationLinksChecks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.module = _load_annotate_module()
+
+    def tearDown(self):
+        self.module.urls.cache_clear()
+
+    def _patch_uritemplate(self):
+        template_cls = self.module.URITemplate or _SimpleURITemplate
+        return mock.patch.object(self.module, "URITemplate", template_cls)
+
+    def test_line_number_of_returns_exact_1_based_line(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sample.json"
+            path.write_text(
+                '{\n'
+                '  "description": "suite",\n'
+                '  "tests": [\n'
+                '    {\n'
+                '      "comment": "mentions target case",\n'
+                '      "description": "target case",\n'
+                '      "schema": {},\n'
+                '      "tests": []\n'
+                '    }\n'
+                '  ]\n'
+                '}\n',
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                self.module.line_number_of(path, {"description": "target case"}),
+                6,
+            )
+
+        additional_props = VALIDATION_DIR / "additionalProperties.json"
+        self.assertEqual(
+            self.module.line_number_of(
+                additional_props,
+                {"description": "additionalProperties being false does not allow other properties"},
+            ),
+            6,
+        )
+
+    def test_json_decode_error_reports_colno(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "broken.json"
+            path.write_text('{"description": "suite",\n  "bad": }\n', encoding="utf-8")
+            stream = io.StringIO()
+            self.module.main(tests_dir=Path(directory), stream=stream)
+            output = stream.getvalue()
+            self.assertIn("::error ", output)
+            self.assertIn("line=2,col=10,", output)
+
+    def test_unreleased_compatibility_does_not_emit_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for name, compat in (("future.json", "9999"), ("exact_future.json", "=9999")):
+                path = Path(directory) / name
+                path.write_text(
+                    json.dumps({
+                        "description": "future",
+                        "tests": [{
+                            "description": "unreleased case",
+                            "compatibility": compat,
+                            "schema": {},
+                            "tests": [],
+                            "specification": [{"core": "10.3.2.3"}],
+                        }],
+                    }),
+                    encoding="utf-8",
+                )
+            stream = io.StringIO()
+            with self._patch_uritemplate():
+                self.module.main(tests_dir=Path(directory), stream=stream)
+            self.assertNotIn("::error ", stream.getvalue())
+
+    def test_unsupported_template_emits_error_for_released_dialect(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "unsupported.json"
+            path.write_text(
+                json.dumps({
+                    "description": "bad template",
+                    "tests": [{
+                        "description": "bad spec key",
+                        "compatibility": "2020",
+                        "schema": {},
+                        "tests": [],
+                        "specification": [{"unknown": "1.2"}],
+                    }],
+                }),
+                encoding="utf-8",
+            )
+            stream = io.StringIO()
+            with self._patch_uritemplate():
+                self.module.main(tests_dir=Path(directory), stream=stream)
+            output = stream.getvalue()
+            self.assertIn("::error ", output)
+            self.assertIn("unsupported template 'unknown'", output)
+
+    def test_external_specification_link_emitted_for_unreleased_compatibility(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "external.json"
+            path.write_text(
+                json.dumps({
+                    "description": "external link",
+                    "tests": [{
+                        "description": "rfc link on 9999",
+                        "compatibility": "9999",
+                        "schema": {},
+                        "tests": [],
+                        "specification": [{"rfc9557": "3.1"}],
+                    }],
+                }),
+                encoding="utf-8",
+            )
+            stream = io.StringIO()
+            with self._patch_uritemplate():
+                self.module.main(tests_dir=Path(directory), stream=stream)
+            output = stream.getvalue()
+            self.assertIn("::notice ", output)
+            self.assertIn("https://www.rfc-editor.org/rfc/rfc9557.html#section-3.1", output)
+
+    def test_released_dialect_specification_link_emitted_at_exact_line(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "released.json"
+            path.write_text(
+                '{\n'
+                '  "description": "released",\n'
+                '  "tests": [{\n'
+                '    "description": "exact line case",\n'
+                '    "compatibility": "=2020",\n'
+                '    "schema": {},\n'
+                '    "tests": [],\n'
+                '    "specification": [{"core": "10.3.2.3"}]\n'
+                '  }]\n'
+                '}\n',
+                encoding="utf-8",
+            )
+            stream = io.StringIO()
+            with self._patch_uritemplate():
+                self.module.main(tests_dir=Path(directory), stream=stream)
+            output = stream.getvalue()
+            self.assertIn(f"::notice file={path.as_posix()},line=4,title=Specification Link::", output)
+            self.assertIn("https://json-schema.org/draft/2020-12/draft-bhutton-json-schema-01#section-10.3.2.3", output)
 
 
 class ValidationSuiteChecks(unittest.TestCase):
