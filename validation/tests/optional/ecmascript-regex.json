@@ -5,7 +5,6 @@
     "tests": [
         {
             "description": "ECMA 262 regex $ does not match trailing newline",
-            "compatibility": "<=2020",
             "schema": {
                 "type": "string",
                 "pattern": "^abc$"
@@ -25,7 +24,6 @@
         },
         {
             "description": "ECMA 262 regex . does not match line terminators",
-            "compatibility": "<=2020",
             "schema": {
                 "type": "string",
                 "pattern": "^.$"
