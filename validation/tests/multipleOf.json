@@ -187,6 +187,46 @@
             ]
         },
         {
+            "description": "multipleOf instance very close to a multiple",
+            "comment": "A tolerance that scales with the quotient (e.g. 1e-10 times the quotient) would accept the invalid instance",
+            "compatibility": "4",
+            "schema": {
+                "multipleOf": 0.25
+            },
+            "tests": [
+                {
+                    "description": "8.75 is multiple of 0.25",
+                    "data": 8.75,
+                    "valid": true
+                },
+                {
+                    "description": "8.75000000000001 is not multiple of 0.25",
+                    "data": 8.75000000000001,
+                    "valid": false
+                }
+            ]
+        },
+        {
+            "description": "divisibleBy instance very close to a multiple",
+            "comment": "A tolerance that scales with the quotient (e.g. 1e-10 times the quotient) would accept the invalid instance",
+            "compatibility": "=3",
+            "schema": {
+                "divisibleBy": 0.25
+            },
+            "tests": [
+                {
+                    "description": "8.75 is divisible by 0.25",
+                    "data": 8.75,
+                    "valid": true
+                },
+                {
+                    "description": "8.75000000000001 is not divisible by 0.25",
+                    "data": 8.75000000000001,
+                    "valid": false
+                }
+            ]
+        },
+        {
             "description": "multipleOf when float division = inf",
             "compatibility": "4",
             "schema": {
