@@ -76,17 +76,27 @@ UNKNOWN_KEYWORD_TEST_CASES = {
 }
 
 
+COMPATIBILITY_CONSTRAINT = re.compile(r"(?P<operator><=|>=|=)?(?P<version>[0-9]+)")
+
+
 def dialect_applies(compatibility: str | None, target: int) -> bool:
+    # Parse every constraint before evaluating any, so a malformed one is
+    # reported even if evaluation would stop before reaching it.
+    constraints: list[tuple[str, int]] = []
+    for constraint in (compatibility.split(",") if compatibility else []):
+        match = COMPATIBILITY_CONSTRAINT.fullmatch(constraint)
+        if not match:
+            raise ValueError(
+                f"Invalid compatibility string: {compatibility!r} "
+                f"(malformed constraint {constraint!r})"
+            )
+        constraints.append(
+            (match.group("operator") or ">=", int(match.group("version")))
+        )
+
     is_valid: bool = True
 
-    for constraint in (compatibility.split(",") if compatibility else []):
-        match = re.search(r"(?P<operator><=|>=|=)?(?P<version>\d+)", constraint)
-        if not match:
-            raise ValueError(f"Invalid compatibility string: {compatibility}")
-
-        operator: str = match.group("operator") or ">="
-        version: int = int(match.group("version"))
-
+    for operator, version in constraints:
         if operator == ">=":
             is_valid = target >= version
         elif operator == "<=":
@@ -484,6 +494,63 @@ class JSONLoadingChecks(unittest.TestCase):
                 load(path),
                 {"name": "outer", "data": [{"name": "first"}, {"name": "second"}]},
             )
+
+
+class DialectAppliesChecks(unittest.TestCase):
+    def test_evaluates_well_formed_constraints(self):
+        for compatibility, target, expected in (
+            (None, 3, True),
+            ("", 2020, True),
+            ("7", 6, False),
+            ("7", 7, True),
+            ("7", 2020, True),
+            (">=7", 6, False),
+            (">=7", 2019, True),
+            ("<=7", 7, True),
+            ("<=7", 2019, False),
+            ("=2019", 2019, True),
+            ("=2019", 2020, False),
+            ("6,<=2019", 4, False),
+            ("6,<=2019", 7, True),
+            ("6,<=2019", 2020, False),
+            ("<=3,7", 3, True),
+            ("<=3,7", 4, False),
+            ("<=3,7", 2020, True),
+            ("=3,7", 4, False),
+            ("4,<=6,9999", 9999, True),
+        ):
+            with self.subTest(compatibility=compatibility, target=target):
+                self.assertEqual(
+                    dialect_applies(compatibility, target), expected
+                )
+
+    def test_rejects_malformed_constraints(self):
+        for compatibility in (
+            "<7",
+            "foo7bar",
+            "7foo",
+            "==7",
+            "6, <=2019",
+            " 7",
+            "7,",
+            ",7",
+            "6,,7",
+            "٧",  # ARABIC-INDIC DIGIT SEVEN
+        ):
+            for target in (3, 2020, 9999):
+                with self.subTest(compatibility=compatibility, target=target):
+                    with self.assertRaises(ValueError):
+                        dialect_applies(compatibility, target)
+
+    def test_rejects_malformed_constraints_after_an_early_match(self):
+        for compatibility, target in (
+            ("<=3,invalid", 3),
+            ("<=10000,invalid", 9999),
+            ("=3,7,<x", 3),
+        ):
+            with self.subTest(compatibility=compatibility, target=target):
+                with self.assertRaises(ValueError):
+                    dialect_applies(compatibility, target)
 
 
 @unittest.skipIf(jsonschema is None, "jsonschema library not installed")
