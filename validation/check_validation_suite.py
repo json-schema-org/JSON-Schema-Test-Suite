@@ -15,6 +15,7 @@ import re
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 
 try:
@@ -180,9 +181,11 @@ KNOWN = {
                 "dependencies",
                 "dependentRequired",
                 "dependentSchemas",
+                "deprecated",
                 "description",
                 "else",
                 "enum",
+                "examples",
                 "exclusiveMaximum",
                 "exclusiveMinimum",
                 "format",
@@ -206,6 +209,7 @@ KNOWN = {
                 "prefixItems",
                 "properties",
                 "propertyNames",
+                "readOnly",
                 "required",
                 "then",
                 "title",
@@ -213,6 +217,7 @@ KNOWN = {
                 "unevaluatedItems",
                 "unevaluatedProperties",
                 "uniqueItems",
+                "writeOnly",
             },
             "2019": {
                 "$anchor",
@@ -237,9 +242,11 @@ KNOWN = {
                 "dependencies",
                 "dependentRequired",
                 "dependentSchemas",
+                "deprecated",
                 "description",
                 "else",
                 "enum",
+                "examples",
                 "exclusiveMaximum",
                 "exclusiveMinimum",
                 "format",
@@ -262,6 +269,7 @@ KNOWN = {
                 "patternProperties",
                 "properties",
                 "propertyNames",
+                "readOnly",
                 "required",
                 "then",
                 "title",
@@ -269,6 +277,7 @@ KNOWN = {
                 "unevaluatedItems",
                 "unevaluatedProperties",
                 "uniqueItems",
+                "writeOnly",
             },
             "7": {
                 "$comment",
@@ -289,6 +298,7 @@ KNOWN = {
                 "description",
                 "else",
                 "enum",
+                "examples",
                 "exclusiveMaximum",
                 "exclusiveMinimum",
                 "format",
@@ -309,11 +319,13 @@ KNOWN = {
                 "patternProperties",
                 "properties",
                 "propertyNames",
+                "readOnly",
                 "required",
                 "then",
                 "title",
                 "type",
                 "uniqueItems",
+                "writeOnly",
             },
             "6": {
                 "$comment",
@@ -331,6 +343,7 @@ KNOWN = {
                 "dependencies",
                 "description",
                 "enum",
+                "examples",
                 "exclusiveMaximum",
                 "exclusiveMinimum",
                 "format",
@@ -439,6 +452,35 @@ KNOWN = {
         }
 
 
+@contextmanager
+def without_regex_format_checker(validator_cls):
+    """
+    Temporarily remove the 'regex' format checker so schemas containing
+    ECMA-262 regexes can be checked against their metaschema without
+    permanently mutating validator_cls.FORMAT_CHECKER.
+    """
+    format_checker = getattr(validator_cls, "FORMAT_CHECKER", None)
+    checkers = getattr(format_checker, "checkers", None)
+    if checkers is None or "regex" not in checkers:
+        yield
+        return
+
+    saved_regex = checkers.pop("regex")
+    try:
+        yield
+    finally:
+        checkers["regex"] = saved_regex
+
+
+def check_schema(validator_cls, schema):
+    """
+    Validate schema against validator_cls metaschema while skipping the
+    'regex' format checker.
+    """
+    with without_regex_format_checker(validator_cls):
+        validator_cls.check_schema(schema)
+
+
 class JSONLoadingChecks(unittest.TestCase):
     def test_rejects_non_json_constants(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -530,6 +572,61 @@ class SchemaKeywordsChecks(unittest.TestCase):
         self.assertEqual(found, {("2019", "$schema"), ("2019", "minimum")})
 
 
+class KnownKeywordsChecks(unittest.TestCase):
+    def test_metadata_keywords_match_dialect_introduction(self):
+        for dialect in ("6", "7", "2019", "2020"):
+            self.assertIn("examples", KNOWN[dialect])
+        for dialect in ("3", "4"):
+            self.assertNotIn("examples", KNOWN[dialect])
+
+        for dialect in ("7", "2019", "2020"):
+            self.assertIn("readOnly", KNOWN[dialect])
+            self.assertIn("writeOnly", KNOWN[dialect])
+        for dialect in ("3", "4", "6"):
+            self.assertNotIn("readOnly", KNOWN[dialect])
+            self.assertNotIn("writeOnly", KNOWN[dialect])
+
+        for dialect in ("2019", "2020"):
+            self.assertIn("deprecated", KNOWN[dialect])
+        for dialect in ("3", "4", "6", "7"):
+            self.assertNotIn("deprecated", KNOWN[dialect])
+
+
+class FormatCheckerScopingChecks(unittest.TestCase):
+    def test_check_schema_temporarily_removes_regex_and_restores_it(self):
+        seen_during_check = {}
+
+        class DummyFormatChecker:
+            checkers = {"regex": lambda v: True, "email": lambda v: True}
+
+        class DummyValidator:
+            FORMAT_CHECKER = DummyFormatChecker()
+
+            @classmethod
+            def check_schema(cls, schema):
+                seen_during_check.update(cls.FORMAT_CHECKER.checkers)
+
+        check_schema(DummyValidator, {"pattern": "^a+$"})
+        self.assertNotIn("regex", seen_during_check)
+        self.assertIn("email", seen_during_check)
+        self.assertIn("regex", DummyValidator.FORMAT_CHECKER.checkers)
+
+    def test_check_schema_restores_regex_on_error(self):
+        class DummyFormatChecker:
+            checkers = {"regex": lambda v: True}
+
+        class DummyValidator:
+            FORMAT_CHECKER = DummyFormatChecker()
+
+            @classmethod
+            def check_schema(cls, schema):
+                raise RuntimeError("invalid schema")
+
+        with self.assertRaises(RuntimeError):
+            check_schema(DummyValidator, {})
+        self.assertIn("regex", DummyValidator.FORMAT_CHECKER.checkers)
+
+
 class ValidationSuiteChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -596,11 +693,6 @@ class ValidationSuiteChecks(unittest.TestCase):
                     if dialect not in DIALECT_VALIDATORS:
                         continue
                     Validator = DIALECT_VALIDATORS[dialect]
-                    # Valid (optional test) schemas contain regexes which
-                    # aren't valid Python regexes, so skip checking it
-                    format_checker = getattr(Validator, "FORMAT_CHECKER", None)
-                    if format_checker is not None:
-                        format_checker.checkers.pop("regex", None)
 
                     with self.subTest(
                         file=path.name,
@@ -608,7 +700,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                         dialect=dialect,
                     ):
                         try:
-                            Validator.check_schema(schema)
+                            check_schema(Validator, schema)
                         except jsonschema.SchemaError as e:
                             self.fail(
                                 f"Schema is invalid under release {dialect} "
@@ -623,7 +715,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                         Validator = jsonschema.validators.validator_for(external_schema)
 
                         try:
-                            Validator.check_schema(external_schema)
+                            check_schema(Validator, external_schema)
                         except jsonschema.SchemaError as e:
                             self.fail(
                                 f"External schema {uri!r} is invalid:\n{e.message}"
@@ -636,7 +728,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                             Validator = DIALECT_VALIDATORS[dialect]
 
                             try:
-                                Validator.check_schema(external_schema)
+                                check_schema(Validator, external_schema)
                             except jsonschema.SchemaError as e:
                                 self.fail(
                                     f"External schema {uri!r} is invalid under "
