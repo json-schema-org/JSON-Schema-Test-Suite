@@ -474,7 +474,6 @@
         },
         {
             "description": "enum alongside type",
-            "compatibility": "4",
             "schema": {
                 "type": "integer",
                 "enum": [

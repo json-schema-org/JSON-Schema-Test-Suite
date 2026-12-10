@@ -403,7 +403,7 @@
         },
         {
             "description": "every member of dependencies is checked",
-            "compatibility": "4,<=7",
+            "compatibility": "3,<=7",
             "schema": {
                 "dependencies": {
                     "foo": [
