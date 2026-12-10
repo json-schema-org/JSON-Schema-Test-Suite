@@ -70,6 +70,7 @@
                         "minItems": 1,
                         "uniqueItems": true,
                         "items": {
+                            "type": "object",
                             "properties": {
                                 "core": {
                                     "description": "A section in official JSON Schema core drafts",
@@ -114,6 +115,9 @@
                             },
                             "additionalProperties": { "type": "string" },
                             "minProperties": 1,
+                            "if": { "required": ["quote"] },
+                            "then": { "minProperties": 2, "maxProperties": 2 },
+                            "else": { "maxProperties": 1 },
                             "propertyNames": {
                                 "oneOf": [
                                     {

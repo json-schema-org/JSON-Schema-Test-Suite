@@ -564,7 +564,6 @@ class ValidationSuiteChecks(unittest.TestCase):
 
     @unittest.skipIf(jsonschema is None, "jsonschema library not installed")
     def test_suites_are_valid(self):
-
         Validator = jsonschema.validators.validator_for(self.validation_schema)
         validator = Validator(self.validation_schema)
         for path in self.test_files:
@@ -642,6 +641,30 @@ class ValidationSuiteChecks(unittest.TestCase):
                                     f"External schema {uri!r} is invalid under "
                                     f"release {dialect}:\n{e.message}"
                                 )
+
+    @unittest.skipIf(jsonschema is None, "jsonschema library not installed")
+    def test_specification_entry_requires_one_reference(self):
+        Validator = jsonschema.validators.validator_for(self.validation_schema)
+        validator = Validator(self.validation_schema)
+        case = {
+            "description": "Example case",
+            "schema": {},
+            "tests": [{"description": "null is valid", "data": None, "valid": True}],
+        }
+        suite = {"description": "Example suite", "tests": [case]}
+
+        examples = (
+            ([{"core": "10.3.2.3"}], True),
+            ([{"core": "10.3.2.3", "quote": "Example quote"}], True),
+            ([{"core": "10.3.2.3"}, {"validation": "6.1.1"}], True),
+            ([{"core": "10.3.2.3", "validation": "6.1.1"}], False),
+            ([{"quote": "Example quote"}], False),
+            ([42], False),
+        )
+        for specification, expected in examples:
+            with self.subTest(specification=specification):
+                case["specification"] = specification
+                self.assertEqual(validator.is_valid(suite), expected)
 
     @unittest.skipIf(jsonschema is None, "jsonschema library not installed")
     def test_schemas_do_not_use_unknown_keywords(self):
