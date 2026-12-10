@@ -173,6 +173,12 @@
                     "description": "consecutive hyphens inside a label",
                     "data": "a--b.com",
                     "valid": true
+                },
+                {
+                    "description": "a valid A-label with a mixed-case ACE prefix",
+                    "comment": "https://www.rfc-editor.org/rfc/rfc5890#section-2.3.2.4",
+                    "data": "Xn--bcher-kva.example",
+                    "valid": true
                 }
             ]
         },
