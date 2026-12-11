@@ -649,6 +649,50 @@
             ]
         },
         {
+            "description": "unevaluatedItems with nested unevaluatedItems in then",
+            "comment": "then's annotations only count when if matches",
+            "compatibility": "2019",
+            "schema": {
+                "if": { "minItems": 2 },
+                "then": { "unevaluatedItems": true },
+                "unevaluatedItems": false
+            },
+            "tests": [
+                {
+                    "description": "when if matches, then evaluates every item",
+                    "data": [1, 2],
+                    "valid": true
+                },
+                {
+                    "description": "when if doesn't match, the items are unevaluated",
+                    "data": [1],
+                    "valid": false
+                }
+            ]
+        },
+        {
+            "description": "unevaluatedItems with nested unevaluatedItems in else",
+            "comment": "else's annotations only count when if doesn't match",
+            "compatibility": "2019",
+            "schema": {
+                "if": { "minItems": 2 },
+                "else": { "unevaluatedItems": true },
+                "unevaluatedItems": false
+            },
+            "tests": [
+                {
+                    "description": "when if doesn't match, else evaluates every item",
+                    "data": [1],
+                    "valid": true
+                },
+                {
+                    "description": "when if matches, the items are unevaluated",
+                    "data": [1, 2],
+                    "valid": false
+                }
+            ]
+        },
+        {
             "description": "unevaluatedItems with boolean schemas",
             "compatibility": "2019",
             "schema": {
