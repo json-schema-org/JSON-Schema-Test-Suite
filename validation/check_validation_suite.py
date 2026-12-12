@@ -155,6 +155,22 @@ def schema_keywords(schema, specification):
         yield dialect, keyword
     for subschema in specification.subresources_of(schema):
         yield from schema_keywords(subschema, specification)
+    for subschema in missed_subschemas(schema, dialect):
+        yield from schema_keywords(subschema, specification)
+
+
+# Subschemas the dialect's metaschema allows but referencing.jsonschema doesn't
+# yield: draft 3's "extends" as a single schema and the schemas in its "type"
+# and "disallow" union types, and "dependencies" in 2019-09 and 2020-12.
+def missed_subschemas(schema, dialect):
+    if dialect == "3":
+        if isinstance(schema.get("extends"), dict):
+            yield schema["extends"]
+        for keyword in ("type", "disallow"):
+            if isinstance(schema.get(keyword), list):
+                yield from schema[keyword]
+    elif dialect in ("2019", "2020"):
+        yield from schema.get("dependencies", {}).values()
 
 
 KNOWN = {
@@ -501,6 +517,28 @@ class SchemaKeywordsChecks(unittest.TestCase):
         self.assertLessEqual(
             {"minimun", "prefixItems", "maximun", "typo"}, keywords
         )
+
+    def test_finds_keywords_in_draft3_extends_and_union_types(self):
+        schema = {
+            "extends": {"minimun": 1},
+            "type": ["string", {"maximun": 2}],
+            "disallow": ["null", {"typo": True}],
+        }
+        keywords = {
+            keyword for _, keyword in
+            schema_keywords(schema, DIALECT_SPECIFICATIONS["3"])
+        }
+        self.assertLessEqual({"minimun", "maximun", "typo"}, keywords)
+
+    def test_finds_keywords_in_2019_and_2020_dependencies(self):
+        schema = {"dependencies": {"foo": {"minimun": 1}}}
+        for dialect in ("2019", "2020"):
+            with self.subTest(dialect=dialect):
+                keywords = {
+                    keyword for _, keyword in
+                    schema_keywords(schema, DIALECT_SPECIFICATIONS[dialect])
+                }
+                self.assertIn("minimun", keywords)
 
     def test_ignores_values_that_are_not_schemas(self):
         schema = {"enum": [{"typo": 1}], "const": {"typo": 2}}
