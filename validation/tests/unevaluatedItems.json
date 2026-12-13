@@ -80,6 +80,46 @@
             ]
         },
         {
+            "description": "unevaluatedItems with boolean true items",
+            "compatibility": "=2019",
+            "schema": {
+                "items": true,
+                "unevaluatedItems": false
+            },
+            "tests": [
+                {
+                    "description": "empty array is valid",
+                    "data": [],
+                    "valid": true
+                },
+                {
+                    "description": "all items are evaluated",
+                    "data": [1, 2],
+                    "valid": true
+                }
+            ]
+        },
+        {
+            "description": "unevaluatedItems with boolean false items",
+            "compatibility": "=2019",
+            "schema": {
+                "items": false,
+                "unevaluatedItems": false
+            },
+            "tests": [
+                {
+                    "description": "empty array is valid",
+                    "data": [],
+                    "valid": true
+                },
+                {
+                    "description": "nonempty array is invalid",
+                    "data": [1],
+                    "valid": false
+                }
+            ]
+        },
+        {
             "description": "unevaluatedItems with tuple (prefixItems)",
             "compatibility": "2020",
             "schema": {
