@@ -16,6 +16,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from urllib.parse import urldefrag, urljoin
 
 try:
     import jsonschema.validators
@@ -53,6 +54,7 @@ VALIDATION_DIR = ROOT_DIR / "tests"
 VALIDATION_SCHEMA_PATH = ROOT_DIR / "validation-test-schema.json"
 
 DIALECT_ORDER = ["3", "4", "6", "7", "2019", "2020"]
+ALL_DIALECTS = (*DIALECT_ORDER, "9999")
 
 ALLOWED_SCHEMA_FILES = {
     'vocabulary.json',
@@ -155,6 +157,65 @@ def schema_keywords(schema, specification):
         yield dialect, keyword
     for subschema in specification.subresources_of(schema):
         yield from schema_keywords(subschema, specification)
+
+
+def schema_identifiers(schema, specification, base_uri=""):
+    """
+    Yield (kind, resolved_identifier) for schema identifiers ($id/id, $anchor,
+    $dynamicAnchor) defined in schema and its subresources, using specification
+    to skip non-schema objects (such as enum/const values and draft <= 7
+    $id/$ref siblings).
+    """
+    if not isinstance(schema, dict):
+        return
+    dialect_id = schema.get("$schema")
+    if isinstance(dialect_id, str):
+        specification = referencing.jsonschema.specification_with(
+            dialect_id, default=specification,
+        )
+    raw_id = specification.id_of(schema)
+    if raw_id is not None:
+        resolved = urljoin(base_uri, raw_id) if base_uri else raw_id
+        yield "id", resolved
+        if not raw_id.startswith("#"):
+            base_uri = urldefrag(resolved).url
+    if base_uri:
+        for anchor_key in ("$anchor", "$dynamicAnchor"):
+            anchor = schema.get(anchor_key)
+            if isinstance(anchor, str):
+                yield anchor_key, f"{base_uri}#{anchor}"
+    for subschema in specification.subresources_of(schema):
+        yield from schema_identifiers(subschema, specification, base_uri)
+
+
+def find_duplicate_identifiers(files_and_cases):
+    """
+    Return duplicate schema identifiers per dialect across (filename, cases)
+    pairs as a list of (dialect, kind, identifier, first_loc, second_loc).
+    """
+    seen = {dialect: {} for dialect in ALL_DIALECTS}
+    duplicates = []
+    for filename, cases in files_and_cases:
+        for case in cases:
+            compat = case.get("compatibility", "")
+            applicable = (
+                ["9999"]
+                if compat == "9999"
+                else [d for d in ALL_DIALECTS if dialect_applies(compat, int(d))]
+            )
+            schema = case.get("schema", {})
+            loc = (filename, case.get("description"))
+            for dialect in applicable:
+                spec = DIALECT_SPECIFICATIONS["2020" if dialect == "9999" else dialect]
+                for kind, identifier in schema_identifiers(schema, spec):
+                    key = (kind, identifier)
+                    if key in seen[dialect]:
+                        duplicates.append(
+                            (dialect, kind, identifier, seen[dialect][key], loc)
+                        )
+                    else:
+                        seen[dialect][key] = loc
+    return duplicates
 
 
 KNOWN = {
@@ -530,6 +591,100 @@ class SchemaKeywordsChecks(unittest.TestCase):
         self.assertEqual(found, {("2019", "$schema"), ("2019", "minimum")})
 
 
+@unittest.skipIf(jsonschema is None, "jsonschema library not installed")
+class SchemaIdentifiersChecks(unittest.TestCase):
+    def test_detects_duplicate_id_within_same_dialect(self):
+        cases = [
+            {
+                "description": "first",
+                "compatibility": "2019",
+                "schema": {"$id": "https://example.com/shared.json"},
+            },
+            {
+                "description": "second",
+                "compatibility": "2020",
+                "schema": {"$id": "https://example.com/shared.json"},
+            },
+        ]
+        dups = find_duplicate_identifiers([("a.json", cases)])
+        dialects = [d for d, *_ in dups]
+        self.assertEqual(dialects, ["2020", "9999"])
+
+    def test_allows_same_id_in_disjoint_dialects(self):
+        cases = [
+            {
+                "description": "draft4",
+                "compatibility": "=4",
+                "schema": {"id": "https://example.com/shared.json"},
+            },
+            {
+                "description": "draft7",
+                "compatibility": "6,<=7",
+                "schema": {"$id": "https://example.com/shared.json"},
+            },
+        ]
+        self.assertEqual(find_duplicate_identifiers([("a.json", cases)]), [])
+
+    def test_resolves_relative_ids_against_base_uri(self):
+        cases = [
+            {
+                "description": "one",
+                "compatibility": "2020",
+                "schema": {
+                    "$id": "https://example.com/one/root.json",
+                    "$defs": {"sub": {"$id": "sub.json"}},
+                },
+            },
+            {
+                "description": "two",
+                "compatibility": "2020",
+                "schema": {
+                    "$id": "https://example.com/two/root.json",
+                    "$defs": {"sub": {"$id": "sub.json"}},
+                },
+            },
+        ]
+        self.assertEqual(find_duplicate_identifiers([("a.json", cases)]), [])
+
+    def test_ignores_draft7_sibling_id_next_to_ref(self):
+        cases = [
+            {
+                "description": "sibling",
+                "compatibility": "6,<=7",
+                "schema": {
+                    "$id": "https://example.com/base/",
+                    "allOf": [
+                        {"$id": "https://example.com/other/", "$ref": "x.json"},
+                    ],
+                },
+            },
+            {
+                "description": "actual other",
+                "compatibility": "6,<=7",
+                "schema": {"$id": "https://example.com/other/"},
+            },
+        ]
+        self.assertEqual(find_duplicate_identifiers([("a.json", cases)]), [])
+
+    def test_detects_duplicate_anchor_under_same_base_uri(self):
+        cases = [
+            {
+                "description": "dup anchor",
+                "compatibility": "2020",
+                "schema": {
+                    "$id": "https://example.com/a.json",
+                    "$defs": {
+                        "x": {"$anchor": "dup"},
+                        "y": {"$anchor": "dup"},
+                    },
+                },
+            },
+        ]
+        dups = find_duplicate_identifiers([("a.json", cases)])
+        self.assertEqual(len(dups), 2)
+        self.assertEqual(dups[0][1:3], ("$anchor", "https://example.com/a.json#dup"))
+
+
 class ValidationSuiteChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -793,6 +948,23 @@ class ValidationSuiteChecks(unittest.TestCase):
                     with self.subTest(file=path.name, desc=desc):
                         self.assertNotRegex(desc, r"\bshould\b")
                         self.assertNotRegex(desc, r"(?i)\btest(s)? that\b")
+
+    @unittest.skipIf(jsonschema is None, "jsonschema library not installed")
+    def test_schema_identifiers_unique_per_dialect(self):
+        files_and_cases = [
+            (path.relative_to(VALIDATION_DIR).as_posix(), load_cases(path))
+            for path in self.test_files
+        ]
+        duplicates = find_duplicate_identifiers(files_and_cases)
+        if duplicates:
+            lines = [
+                f"dialect {d}: duplicate {kind} {identifier!r} in {loc1} and {loc2}"
+                for d, kind, identifier, loc1, loc2 in duplicates
+            ]
+            self.fail(
+                "Duplicate schema identifiers found within the same dialect:\n"
+                + "\n".join(lines)
+            )
 
     def test_zzz_summary(self):
         """
