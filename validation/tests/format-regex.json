@@ -260,8 +260,8 @@
                     "valid": true
                 },
                 {
-                    "description": "a surrogate pair of \\u escapes is valid",
-                    "data": "\ud83d\ude00",
+                    "description": "a range between \\u escaped surrogate pairs is valid",
+                    "data": "[\\ud83d\\ude00-\\ud83d\\ude4f]",
                     "valid": true
                 },
                 {
