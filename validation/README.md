@@ -127,7 +127,7 @@ case is compatible with draft-03 only, plus draft-07 through 2020-12.
 
 **Example**: `"compatibility": "=3,7,<=2020"`
 
-Contraints can be open ended on both ends. This example indicates that the test
+Constraints can be open ended on both ends. This example indicates that the test
 case is compatible up to draft-03 and draft-07 and later.
 
 **Example**: `"compatibility": "<=3,7"`
@@ -143,9 +143,9 @@ released.
 
 #### Compatibility matching
 
-The following psudocode shows the algorithm for correctly determining if a test
+The following pseudocode shows the algorithm for correctly determining if a test
 case is compatible with the version being tested. It's not as straightforward as
-it seems, so take please consider the psudocode when implementing.
+it seems, so please consider the pseudocode when implementing.
 
 ```
 FUNCTION isCompatible(compatibility, versionUnderTest):
@@ -323,7 +323,8 @@ uses `$id` might also need a second similar test that uses `id`. In such cases,
 add the older test in the appropriate `-legacy` file.
 
 There are some sanity checks in place for testing the test suite. You can run
-them with `python check_validation_suite.py` or `tox`. They will be run automatically
+them from the repository root with `python validation/check_validation_suite.py`
+or `tox`. They will be run automatically
 by [GitHub Actions](https://github.com/json-schema-org/JSON-Schema-Test-Suite/actions?query=workflow%3A%22Test+Suite+Sanity+Checking%22)
 as well.
 
