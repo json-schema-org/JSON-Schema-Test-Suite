@@ -170,7 +170,8 @@ def missed_subschemas(schema, dialect):
             if isinstance(schema.get(keyword), list):
                 yield from schema[keyword]
     elif dialect in ("2019", "2020"):
-        yield from schema.get("dependencies", {}).values()
+        if isinstance(schema.get("dependencies"), dict):
+            yield from schema["dependencies"].values()
 
 
 KNOWN = {
