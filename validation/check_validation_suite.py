@@ -542,15 +542,6 @@ class ValidationSuiteChecks(unittest.TestCase):
             )
         print(f"\nChecking {len(cls.test_files)} file(s) in {VALIDATION_DIR}")
 
-        if VALIDATION_SCHEMA_PATH.exists():
-            cls.validation_schema = load(VALIDATION_SCHEMA_PATH)
-        else:
-            cls.validation_schema = None
-            print(
-                f"  WARNING: {VALIDATION_SCHEMA_PATH.name} not found — "
-                "test_suites_are_valid will be skipped"
-            )
-
     def test_files_are_valid_json(self):
         """
         All files contain valid JSON.
@@ -564,9 +555,12 @@ class ValidationSuiteChecks(unittest.TestCase):
 
     @unittest.skipIf(jsonschema is None, "jsonschema library not installed")
     def test_suites_are_valid(self):
+        if not VALIDATION_SCHEMA_PATH.exists():
+            self.skipTest(f"{VALIDATION_SCHEMA_PATH.name} not found")
 
-        Validator = jsonschema.validators.validator_for(self.validation_schema)
-        validator = Validator(self.validation_schema)
+        validation_schema = load(VALIDATION_SCHEMA_PATH)
+        Validator = jsonschema.validators.validator_for(validation_schema)
+        validator = Validator(validation_schema)
         for path in self.test_files:
             with self.subTest(path=path.name):
                 try:
