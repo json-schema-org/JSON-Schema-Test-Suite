@@ -180,11 +180,11 @@ implementation provides the behavior associated with each of its tags.
 - `format-assertion` and `format-annotation`
 
     These tags indicate which `format` behavior is expected. Whether these tests
-    are required or optional depends on which dialect being tested. Up to
-    draft-07, format assertion is optional. In draft2019-09 and draft2020-12, annotation
-    is required by default. In future version(s), assertion will required by default. Test
-    runners may use these tags to enable or disable configuration flags for
-    supporting format validation.
+    are required or optional depends on which dialect is being tested. Up to
+    draft-07, format assertion is optional. In draft2019-09 and draft2020-12,
+    annotation is required by default. In future version(s), assertion will be
+    required by default. Test runners may use these tags to enable or disable
+    configuration flags for supporting format validation.
 
 ### External Schemas
 
