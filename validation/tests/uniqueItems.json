@@ -226,6 +226,36 @@
             ]
         },
         {
+            "description": "uniqueItems with strings that are JavaScript object property names",
+            "comment": "Ensure JS implementations don't track the items they've seen in a plain object, where __proto__ can't be stored as a key.",
+            "schema": {
+                "items": { "type": "string" },
+                "uniqueItems": true
+            },
+            "tests": [
+                {
+                    "description": "repeated __proto__ is invalid",
+                    "data": ["__proto__", "__proto__"],
+                    "valid": false
+                },
+                {
+                    "description": "repeated toString is invalid",
+                    "data": ["toString", "toString"],
+                    "valid": false
+                },
+                {
+                    "description": "repeated constructor is invalid",
+                    "data": ["constructor", "constructor"],
+                    "valid": false
+                },
+                {
+                    "description": "distinct property names are valid",
+                    "data": ["__proto__", "toString", "constructor"],
+                    "valid": true
+                }
+            ]
+        },
+        {
             "description": "uniqueItems with an array of items (prefixItems)",
             "compatibility": "2020",
             "schema": {
