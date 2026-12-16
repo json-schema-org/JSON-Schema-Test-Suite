@@ -29,6 +29,21 @@
                     "valid": false
                 },
                 {
+                    "description": "zero and negative zero are not unique",
+                    "data": [0, -0.0],
+                    "valid": false
+                },
+                {
+                    "description": "zero and negative integer zero are not unique",
+                    "data": [0, -0],
+                    "valid": false
+                },
+                {
+                    "description": "zero and negative zero in objects are not unique",
+                    "data": [{"a": 0}, {"a": -0.0}],
+                    "valid": false
+                },
+                {
                     "description": "false is not equal to zero",
                     "data": [0, false],
                     "valid": true
@@ -165,6 +180,21 @@
                 {
                     "description": "numbers are unique if mathematically unequal",
                     "data": [1.0, 1.00, 1],
+                    "valid": true
+                },
+                {
+                    "description": "zero and negative zero are not unique",
+                    "data": [0, -0.0],
+                    "valid": true
+                },
+                {
+                    "description": "zero and negative integer zero are not unique",
+                    "data": [0, -0],
+                    "valid": true
+                },
+                {
+                    "description": "zero and negative zero in objects are not unique",
+                    "data": [{"a": 0}, {"a": -0.0}],
                     "valid": true
                 },
                 {
