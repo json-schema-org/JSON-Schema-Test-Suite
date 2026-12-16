@@ -32,6 +32,16 @@
                     "valid": false
                 },
                 {
+                    "description": "a null value still triggers the dependency",
+                    "data": { "bar": null },
+                    "valid": false
+                },
+                {
+                    "description": "a null value satisfies the dependency",
+                    "data": { "bar": 2, "foo": null },
+                    "valid": true
+                },
+                {
                     "description": "ignores arrays",
                     "data": ["bar"],
                     "valid": true
@@ -78,6 +88,16 @@
                     "valid": false
                 },
                 {
+                    "description": "a null value still triggers the dependency",
+                    "data": { "bar": null },
+                    "valid": false
+                },
+                {
+                    "description": "a null value satisfies the dependency",
+                    "data": { "bar": 2, "foo": null },
+                    "valid": true
+                },
+                {
                     "description": "ignores arrays",
                     "data": ["bar"],
                     "valid": true
@@ -122,6 +142,16 @@
                     "description": "missing dependency",
                     "data": { "bar": 2 },
                     "valid": false
+                },
+                {
+                    "description": "a null value still triggers the dependency",
+                    "data": { "bar": null },
+                    "valid": false
+                },
+                {
+                    "description": "a null value satisfies the dependency",
+                    "data": { "bar": 2, "foo": null },
+                    "valid": true
                 },
                 {
                     "description": "ignores arrays",
