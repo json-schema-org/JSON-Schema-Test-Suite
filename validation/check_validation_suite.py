@@ -555,8 +555,8 @@ class ValidationSuiteChecks(unittest.TestCase):
 
     @unittest.skipIf(jsonschema is None, "jsonschema library not installed")
     def test_suites_are_valid(self):
-        if not VALIDATION_SCHEMA_PATH.exists():
-            self.skipTest(f"{VALIDATION_SCHEMA_PATH.name} not found")
+        if not VALIDATION_SCHEMA_PATH.is_file():
+            self.fail(f"Cannot validate test fixtures: required schema not found at {VALIDATION_SCHEMA_PATH}")
 
         validation_schema = load(VALIDATION_SCHEMA_PATH)
         Validator = jsonschema.validators.validator_for(validation_schema)
