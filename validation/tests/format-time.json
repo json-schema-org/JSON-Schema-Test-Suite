@@ -60,7 +60,7 @@
             "description": "validation of time strings (hh:mm:ss)",
             "compatibility": "=3",
             "tags": ["format-assertion"],
-            "comment": "Draft-3 defines time as hh:mm:ss: https://datatracker.ietf.org/doc/html/draft-zyp-json-schema-03#section-5.23",
+            "comment": "Draft-3 defines time as hh:mm:ss: https://json-schema.org/draft-03/draft-zyp-json-schema-03.pdf#page=13 (section 5.23)",
             "schema": {
                 "format": "time"
             },
