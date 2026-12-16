@@ -77,17 +77,24 @@ UNKNOWN_KEYWORD_TEST_CASES = {
 
 
 def dialect_applies(compatibility: str | None, target: int) -> bool:
-    is_valid: bool = True
-
+    constraints = []
     for constraint in (compatibility.split(",") if compatibility else []):
-        match = re.search(r"(?P<operator><=|>=|=)?(?P<version>\d+)", constraint)
+        match = re.fullmatch(r"(<=|=)?([0-9]+)", constraint)
         if not match:
             raise ValueError(f"Invalid compatibility string: {compatibility}")
 
-        operator: str = match.group("operator") or ">="
-        version: int = int(match.group("version"))
+        operator, version_text = match.groups()
+        if version_text not in DIALECT_ORDER and version_text != "9999":
+            raise ValueError(f"Unknown compatibility version: {version_text}")
 
-        if operator == ">=":
+        version = int(version_text)
+        if constraints and version <= constraints[-1][1]:
+            raise ValueError(f"Compatibility constraints are out of order: {compatibility}")
+        constraints.append((operator, version))
+
+    is_valid = True
+    for operator, version in constraints:
+        if operator is None:
             is_valid = target >= version
         elif operator == "<=":
             is_valid = target <= version
