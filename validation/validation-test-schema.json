@@ -48,8 +48,10 @@
                     "externalSchemas": {
                         "description": "The keys are retrieval URIs and values are schemas.",
                         "type": "object",
-                        "additionalProperties": {
-                            "type": ["boolean", "object"]
+                        "patternProperties": {
+                            "": {
+                                "type": ["boolean", "object"]
+                            }
                         },
                         "propertyNames": {
                             "format": "uri"
