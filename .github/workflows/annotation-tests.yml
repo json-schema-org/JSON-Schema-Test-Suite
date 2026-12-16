@@ -19,3 +19,6 @@ jobs:
 
       - name: Validate annotation tests
         run: deno --node-modules-dir=auto --allow-read --no-prompt annotations/annotation-tests.ts
+
+      - name: Test duplicate-key detection
+        run: deno test --node-modules-dir=auto --no-prompt annotations/check-duplicate-keys_test.ts
