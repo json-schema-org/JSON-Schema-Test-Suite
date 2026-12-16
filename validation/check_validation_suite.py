@@ -12,6 +12,7 @@ validation/ directory and understands the compatibility field.
 
 import json
 import re
+import runpy
 import sys
 import tempfile
 import unittest
@@ -46,6 +47,11 @@ else:
         specification: dialect
         for dialect, specification in DIALECT_SPECIFICATIONS.items()
     }
+
+try:
+    import uritemplate
+except ImportError:
+    uritemplate = None
 
 
 ROOT_DIR = Path(__file__).parent
@@ -528,6 +534,79 @@ class SchemaKeywordsChecks(unittest.TestCase):
         schema = {"$schema": "https://example.com/custom", "minimum": 1}
         found = set(schema_keywords(schema, DIALECT_SPECIFICATIONS["2019"]))
         self.assertEqual(found, {("2019", "$schema"), ("2019", "minimum")})
+
+
+@unittest.skipIf(uritemplate is None, "uritemplate library not installed")
+class SpecificationLinkChecks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.annotator = runpy.run_path(
+            str(ROOT_DIR / "annotate-specification-links"),
+        )
+
+    def line_number_of(self, contents, description):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "suite.json"
+            path.write_text(contents, encoding="utf-8")
+            return self.annotator["line_number_of"](
+                path, {"description": description},
+            )
+
+    def test_ignores_other_lines_containing_the_description(self):
+        suite = """{
+    "description": "minimum validation",
+    "tests": [
+        {
+            "description": "minimum with exclusiveMinimum",
+            "tests": [{"description": "minimum"}]
+        },
+        {
+            "description": "minimum",
+            "specification": [{"validation": "6.2.4"}]
+        }
+    ]
+}
+"""
+        legacy = """[
+    {
+        "description": "minimum with exclusiveMinimum",
+        "tests": [{"description": "minimum"}]
+    },
+    {
+        "description": "minimum",
+        "specification": [{"validation": "6.2.4"}]
+    }
+]
+"""
+        for contents, line in ((suite, 10), (legacy, 8)):
+            with self.subTest(contents=contents):
+                found = self.line_number_of(contents, "minimum")
+                self.assertEqual(found, line)
+
+    def test_finds_an_escaped_description(self):
+        contents = r"""{
+    "description": "const validation",
+    "tests": [
+        {
+            "description": "const with \"quotes\"",
+            "specification": [{"validation": "6.1.3"}]
+        }
+    ]
+}
+"""
+        found = self.line_number_of(contents, 'const with "quotes"')
+        self.assertEqual(found, 6)
+
+    def test_finds_a_description_on_its_own_line(self):
+        contents = """[
+    {
+        "description":
+            "minimum",
+        "specification": [{"validation": "6.2.4"}]
+    }
+]
+"""
+        self.assertEqual(self.line_number_of(contents, "minimum"), 5)
 
 
 class ValidationSuiteChecks(unittest.TestCase):

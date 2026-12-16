@@ -72,12 +72,35 @@ def line_number_of(path: Path, case: dict[str, Any]) -> int:
     """
     Crudely find the line number of a test case.
     """
-    with path.open(encoding="utf-8") as file:
-        description = case["description"]
-        return next(
-            (i + 1 for i, line in enumerate(file, 1) if description in line),
-            1,
-        )
+    text = path.read_text(encoding="utf-8")
+    decoder = json.JSONDecoder()
+    skip_whitespace = json.decoder.WHITESPACE.match
+    case_depth = 3 if text.lstrip().startswith("{") else 2
+    depth, line, position = 0, 1, 0
+    while position < len(text):
+        character = text[position]
+        if character == '"':
+            string, end = decoder.raw_decode(text, position)
+            colon = skip_whitespace(text, end).end()
+            if (
+                depth == case_depth
+                and string == "description"
+                and text[colon:colon + 1] == ":"
+            ):
+                start = skip_whitespace(text, colon + 1).end()
+                value, _ = decoder.raw_decode(text, start)
+                if value == case["description"]:
+                    return line + text.count("\n", end, start) + 1
+            position = end
+            continue
+        if character == "\n":
+            line += 1
+        elif character in "{[":
+            depth += 1
+        elif character in "}]":
+            depth -= 1
+        position += 1
+    return 1
 
 def extract_kind_and_spec(key: str) -> tuple[str, str]:
     """
