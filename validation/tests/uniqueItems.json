@@ -143,6 +143,11 @@
                     "description": "{\"a\": true} and {\"a\": 1} are unique",
                     "data": [{ "a": true }, { "a": 1 }],
                     "valid": true
+                },
+                {
+                    "description": "ignores objects with repeated property values",
+                    "data": { "a": "x", "b": "x" },
+                    "valid": true
                 }
             ]
         },
