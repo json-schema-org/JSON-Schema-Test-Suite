@@ -1624,6 +1624,64 @@
                     "valid": false
                 }
             ]
+        },
+        {
+            "description": "unevaluatedProperties drops annotations from passing allOf branch in failing if",
+            "compatibility": "2019",
+            "schema": {
+                "if": {
+                    "allOf": [
+                        {
+                            "properties": {
+                                "foo": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        {
+                            "properties": {
+                                "bar": {
+                                    "type": "number"
+                                }
+                            },
+                            "required": ["bar"]
+                        }
+                    ]
+                },
+                "else": {
+                    "properties": {
+                        "baz": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "unevaluatedProperties": false
+            },
+            "tests": [
+                {
+                    "description": "passing allOf branch does not mark foo evaluated when if fails",
+                    "data": {
+                        "foo": "a",
+                        "baz": "b"
+                    },
+                    "valid": false
+                },
+                {
+                    "description": "if passes when all allOf branches pass",
+                    "data": {
+                        "foo": "a",
+                        "bar": 1
+                    },
+                    "valid": true
+                },
+                {
+                    "description": "else branch evaluates baz when if fails",
+                    "data": {
+                        "baz": "b"
+                    },
+                    "valid": true
+                }
+            ]
         }
     ]
 }
