@@ -114,7 +114,7 @@ def main():
                 level="error",
                 path=path,
                 line=error.lineno,
-                col=error.pos + 1,
+                col=error.colno,
                 title=str(error),
                 message=f"cannot load {path}"
             )
