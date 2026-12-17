@@ -1,6 +1,6 @@
 {
     "$schema": "../../../validation-test-schema.json",
-    "description": "propertyDependencies validation",
+    "description": "unevaluatedProperties validation with propertyDependencies",
     "tests": [
         {
             "description": "unevaluatedProperties can see inside propertyDependencies",
