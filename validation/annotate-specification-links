@@ -75,7 +75,7 @@ def line_number_of(path: Path, case: dict[str, Any]) -> int:
     with path.open(encoding="utf-8") as file:
         description = case["description"]
         return next(
-            (i + 1 for i, line in enumerate(file, 1) if description in line),
+            (i for i, line in enumerate(file, 1) if description in line),
             1,
         )
 
@@ -100,6 +100,53 @@ def applicable_dialects(compatibility: str) -> list[str]:
         for dialect in checker.DIALECT_ORDER
         if checker.dialect_applies(compatibility, int(dialect))
     ]
+
+
+def annotate_reference(path, test_case, dialects, key, section, quote):
+    """
+    Emit the specification link annotations for one reference.
+    """
+    (kind, spec) = extract_kind_and_spec(key)
+
+    if kind in URLS["external"]:
+        templates = [URITemplate(URLS["external"][kind])]
+    else:
+        templates = [
+            template
+            for dialect in dialects
+            if (template := urls(dialect).get(kind)) is not None
+        ]
+
+    if not templates:
+        error = annotation(
+            level="error",
+            path=path,
+            line=line_number_of(path, test_case),
+            title=f"unsupported template '{kind}'",
+            message=f"cannot find a URL template for '{kind}'"
+        )
+        sys.stdout.write(error)
+        return
+
+    seen = set()
+    for url_template in templates:
+        url = url_template.expand(
+            spec=spec,
+            section=section,
+        )
+        if url in seen:
+            continue
+        seen.add(url)
+
+        message = f"{url}\n\n{quote}" if quote else url
+        sys.stdout.write(
+            annotation(
+                path=path,
+                line=line_number_of(path, test_case),
+                title="Specification Link",
+                message=message,
+            ),
+        )
 
 
 def main():
@@ -133,49 +180,18 @@ def main():
             for each in specifications:
                 each = dict(each)
                 quote = each.pop("quote", "")
-                (key, section), = each.items()
-
-                (kind, spec) = extract_kind_and_spec(key)
-
-                if kind in URLS["external"]:
-                    templates = [URITemplate(URLS["external"][kind])]
-                else:
-                    templates = [
-                        template
-                        for dialect in dialects
-                        if (template := urls(dialect).get(kind)) is not None
-                    ]
-
-                if not templates:
-                    error = annotation(
+                if not each:
+                    sys.stdout.write(annotation(
                         level="error",
                         path=path,
                         line=line_number_of(path, test_case),
-                        title=f"unsupported template '{kind}'",
-                        message=f"cannot find a URL template for '{kind}'"
-                    )
-                    sys.stdout.write(error)
+                        title="missing specification reference",
+                        message="a specification entry has a quote but no reference",
+                    ))
                     continue
 
-                seen = set()
-                for url_template in templates:
-                    url = url_template.expand(
-                        spec=spec,
-                        section=section,
-                    )
-                    if url in seen:
-                        continue
-                    seen.add(url)
-
-                    message = f"{url}\n\n{quote}" if quote else url
-                    sys.stdout.write(
-                        annotation(
-                            path=path,
-                            line=line_number_of(path, test_case),
-                            title="Specification Link",
-                            message=message,
-                        ),
-                    )
+                for key, section in each.items():
+                    annotate_reference(path, test_case, dialects, key, section, quote)
 
 
 if __name__ == "__main__":
