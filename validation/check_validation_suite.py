@@ -162,9 +162,9 @@ def schema_keywords(schema, specification):
 def schema_identifiers(schema, specification, base_uri=""):
     """
     Yield (kind, resolved_identifier) for schema identifiers ($id/id, $anchor,
-    $dynamicAnchor) defined in schema and its subresources, using specification
-    to skip non-schema objects (such as enum/const values and draft <= 7
-    $id/$ref siblings).
+    $dynamicAnchor, and legacy #fragment anchors) defined in schema and its
+    subresources, using specification to skip non-schema objects (such as
+    enum/const values and draft <= 7 $id/$ref siblings).
     """
     if not isinstance(schema, dict):
         return
@@ -179,11 +179,8 @@ def schema_identifiers(schema, specification, base_uri=""):
         yield "id", resolved
         if not raw_id.startswith("#"):
             base_uri = urldefrag(resolved).url
-    if base_uri:
-        for anchor_key in ("$anchor", "$dynamicAnchor"):
-            anchor = schema.get(anchor_key)
-            if isinstance(anchor, str):
-                yield anchor_key, f"{base_uri}#{anchor}"
+    for anchor in specification.anchors_in(schema):
+        yield "anchor", f"{base_uri}#{anchor.name}"
     for subschema in specification.subresources_of(schema):
         yield from schema_identifiers(subschema, specification, base_uri)
 
@@ -207,9 +204,16 @@ def find_duplicate_identifiers(files_and_cases):
             loc = (filename, case.get("description"))
             for dialect in applicable:
                 spec = DIALECT_SPECIFICATIONS["2020" if dialect == "9999" else dialect]
+                case_seen = set()
                 for kind, identifier in schema_identifiers(schema, spec):
                     key = (kind, identifier)
-                    if key in seen[dialect]:
+                    if identifier.startswith("#"):
+                        # Anchors without a base URI only scope within the same schema.
+                        if key in case_seen:
+                            duplicates.append((dialect, kind, identifier, loc, loc))
+                        else:
+                            case_seen.add(key)
+                    elif key in seen[dialect]:
                         duplicates.append(
                             (dialect, kind, identifier, seen[dialect][key], loc)
                         )
@@ -682,7 +686,73 @@ class SchemaIdentifiersChecks(unittest.TestCase):
         ]
         dups = find_duplicate_identifiers([("a.json", cases)])
         self.assertEqual(len(dups), 2)
-        self.assertEqual(dups[0][1:3], ("$anchor", "https://example.com/a.json#dup"))
+        self.assertEqual(dups[0][1:3], ("anchor", "https://example.com/a.json#dup"))
+
+    def test_detects_duplicate_legacy_fragment_anchors(self):
+        cases = [
+            {
+                "description": "with base uri",
+                "compatibility": "6,<=7",
+                "schema": {
+                    "$id": "https://example.com/a.json",
+                    "definitions": {
+                        "x": {"$id": "#dup"},
+                        "y": {"$id": "#dup"},
+                    },
+                },
+            },
+            {
+                "description": "without base uri dup",
+                "compatibility": "=7",
+                "schema": {
+                    "definitions": {
+                        "x": {"$id": "#anon"},
+                        "y": {"$id": "#anon"},
+                    },
+                },
+            },
+            {
+                "description": "without base uri separate case",
+                "compatibility": "=7",
+                "schema": {
+                    "definitions": {
+                        "x": {"$id": "#anon"},
+                    },
+                },
+            },
+        ]
+        dups = find_duplicate_identifiers([("a.json", cases)])
+        self.assertEqual(
+            [(d, kind, ident) for d, kind, ident, *_ in dups],
+            [
+                ("6", "anchor", "https://example.com/a.json#dup"),
+                ("7", "anchor", "https://example.com/a.json#dup"),
+                ("7", "anchor", "#anon"),
+            ],
+        )
+
+    def test_detects_duplicate_dynamic_anchor_under_same_base_uri(self):
+        cases = [
+            {
+                "description": "dup dynamicAnchor",
+                "compatibility": "2020",
+                "schema": {
+                    "$id": "https://example.com/a.json",
+                    "$defs": {
+                        "x": {"$dynamicAnchor": "dup"},
+                        "y": {"$dynamicAnchor": "dup"},
+                    },
+                },
+            },
+        ]
+        dups = find_duplicate_identifiers([("a.json", cases)])
+        self.assertEqual(
+            [(d, kind, ident) for d, kind, ident, *_ in dups],
+            [
+                ("2020", "anchor", "https://example.com/a.json#dup"),
+                ("9999", "anchor", "https://example.com/a.json#dup"),
+            ],
+        )
 
 
 class ValidationSuiteChecks(unittest.TestCase):
