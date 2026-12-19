@@ -1228,7 +1228,7 @@
             "compatibility": "6,<=7",
             "comment": "RFC 3986 5.2.4: \"..\" removes the last segment of the merged path",
             "schema": {
-                "$id": "http://example.com/a/b/c.json",
+                "$id": "http://example.com/parent-segment/a/b/c.json",
                 "allOf": [
                     {
                         "$ref": "../d.json"
@@ -1236,7 +1236,7 @@
                 ],
                 "definitions": {
                     "target": {
-                        "$id": "http://example.com/a/d.json",
+                        "$id": "http://example.com/parent-segment/a/d.json",
                         "type": "string"
                     }
                 }
@@ -1259,7 +1259,7 @@
             "compatibility": "=4",
             "comment": "RFC 3986 5.2.4: \"..\" removes the last segment of the merged path",
             "schema": {
-                "id": "http://example.com/a/b/c.json",
+                "id": "http://example.com/parent-segment/a/b/c.json",
                 "allOf": [
                     {
                         "$ref": "../d.json"
@@ -1267,7 +1267,7 @@
                 ],
                 "definitions": {
                     "target": {
-                        "id": "http://example.com/a/d.json",
+                        "id": "http://example.com/parent-segment/a/d.json",
                         "type": "string"
                     }
                 }
@@ -1289,7 +1289,7 @@
             "description": "$ref with two parent directory segments",
             "compatibility": "6,<=7",
             "schema": {
-                "$id": "http://example.com/a/b/c.json",
+                "$id": "http://two-parent-segments.example.com/a/b/c.json",
                 "allOf": [
                     {
                         "$ref": "../../d.json"
@@ -1297,7 +1297,7 @@
                 ],
                 "definitions": {
                     "target": {
-                        "$id": "http://example.com/d.json",
+                        "$id": "http://two-parent-segments.example.com/d.json",
                         "type": "string"
                     }
                 }
@@ -1319,7 +1319,7 @@
             "description": "$ref with two parent directory segments (id)",
             "compatibility": "=4",
             "schema": {
-                "id": "http://example.com/a/b/c.json",
+                "id": "http://two-parent-segments.example.com/a/b/c.json",
                 "allOf": [
                     {
                         "$ref": "../../d.json"
@@ -1327,7 +1327,7 @@
                 ],
                 "definitions": {
                     "target": {
-                        "id": "http://example.com/d.json",
+                        "id": "http://two-parent-segments.example.com/d.json",
                         "type": "string"
                     }
                 }
@@ -1350,7 +1350,7 @@
             "compatibility": "6,<=7",
             "comment": "RFC 3986 5.2.4: a trailing \"..\" leaves the path ending in \"/\"",
             "schema": {
-                "$id": "http://example.com/a/b/c.json",
+                "$id": "http://example.com/trailing-parent-segment/a/b/c.json",
                 "allOf": [
                     {
                         "$ref": "x/.."
@@ -1358,7 +1358,7 @@
                 ],
                 "definitions": {
                     "target": {
-                        "$id": "http://example.com/a/b/",
+                        "$id": "http://example.com/trailing-parent-segment/a/b/",
                         "type": "string"
                     }
                 }
@@ -1381,7 +1381,7 @@
             "compatibility": "=4",
             "comment": "RFC 3986 5.2.4: a trailing \"..\" leaves the path ending in \"/\"",
             "schema": {
-                "id": "http://example.com/a/b/c.json",
+                "id": "http://example.com/trailing-parent-segment/a/b/c.json",
                 "allOf": [
                     {
                         "$ref": "x/.."
@@ -1389,7 +1389,7 @@
                 ],
                 "definitions": {
                     "target": {
-                        "id": "http://example.com/a/b/",
+                        "id": "http://example.com/trailing-parent-segment/a/b/",
                         "type": "string"
                     }
                 }
@@ -1412,7 +1412,7 @@
             "compatibility": "6,<=7",
             "comment": "RFC 3986 5.2.4: a trailing \".\" leaves the path ending in \"/\"",
             "schema": {
-                "$id": "http://example.com/a.json",
+                "$id": "http://example.com/trailing-current-segment/a.json",
                 "allOf": [
                     {
                         "$ref": "x/."
@@ -1420,7 +1420,7 @@
                 ],
                 "definitions": {
                     "target": {
-                        "$id": "http://example.com/x/",
+                        "$id": "http://example.com/trailing-current-segment/x/",
                         "type": "string"
                     }
                 }
@@ -1443,7 +1443,7 @@
             "compatibility": "=4",
             "comment": "RFC 3986 5.2.4: a trailing \".\" leaves the path ending in \"/\"",
             "schema": {
-                "id": "http://example.com/a.json",
+                "id": "http://example.com/trailing-current-segment/a.json",
                 "allOf": [
                     {
                         "$ref": "x/."
@@ -1451,7 +1451,7 @@
                 ],
                 "definitions": {
                     "target": {
-                        "id": "http://example.com/x/",
+                        "id": "http://example.com/trailing-current-segment/x/",
                         "type": "string"
                     }
                 }
@@ -1474,7 +1474,7 @@
             "compatibility": "6,<=7",
             "comment": "RFC 3986 5.2.2: a reference with an empty path keeps the base path and replaces the query",
             "schema": {
-                "$id": "http://example.com/a.json?x",
+                "$id": "http://example.com/query/a.json?x",
                 "allOf": [
                     {
                         "$ref": "?y"
@@ -1482,7 +1482,7 @@
                 ],
                 "definitions": {
                     "target": {
-                        "$id": "http://example.com/a.json?y",
+                        "$id": "http://example.com/query/a.json?y",
                         "type": "string"
                     }
                 }
@@ -1505,7 +1505,7 @@
             "compatibility": "=4",
             "comment": "RFC 3986 5.2.2: a reference with an empty path keeps the base path and replaces the query",
             "schema": {
-                "id": "http://example.com/a.json?x",
+                "id": "http://example.com/query/a.json?x",
                 "allOf": [
                     {
                         "$ref": "?y"
@@ -1513,7 +1513,7 @@
                 ],
                 "definitions": {
                     "target": {
-                        "id": "http://example.com/a.json?y",
+                        "id": "http://example.com/query/a.json?y",
                         "type": "string"
                     }
                 }
@@ -1536,7 +1536,7 @@
             "compatibility": "6,<=7",
             "comment": "RFC 3986 5.2.2: a reference starting with \"//\" keeps only the scheme of the base URI",
             "schema": {
-                "$id": "http://example.com/a.json",
+                "$id": "http://example.com/network-path/a.json",
                 "allOf": [
                     {
                         "$ref": "//other.example.com/b.json"
@@ -1567,7 +1567,7 @@
             "compatibility": "=4",
             "comment": "RFC 3986 5.2.2: a reference starting with \"//\" keeps only the scheme of the base URI",
             "schema": {
-                "id": "http://example.com/a.json",
+                "id": "http://example.com/network-path/a.json",
                 "allOf": [
                     {
                         "$ref": "//other.example.com/b.json"
