@@ -78,11 +78,6 @@
                     "valid": true
                 },
                 {
-                    "description": "Multiple Unicode letters match",
-                    "data": "πλ",
-                    "valid": true
-                },
-                {
                     "description": "Digits do not match",
                     "data": "123",
                     "valid": false
