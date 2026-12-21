@@ -56,6 +56,11 @@
                     "description": "matches a substring",
                     "data": "xxaayy",
                     "valid": true
+                },
+                {
+                    "description": "does not match without the substring",
+                    "data": "xxyy",
+                    "valid": false
                 }
             ]
         },
