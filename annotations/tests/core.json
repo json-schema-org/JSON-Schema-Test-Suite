@@ -54,7 +54,7 @@
       ]
     },
     {
-      "description": "`$dynamicRef` resolves to `$dynamicAnchor`",
+      "description": "`$dynamicRef` resolves to `$dynamicAnchor` (2020)",
       "compatibility": "=2020",
       "schema": {
         "$dynamicRef": "#foo",
@@ -155,7 +155,7 @@
       ]
     },
     {
-      "description": "`$dynamicRef` resolves to different `$dynamicAnchor`s depending on dynamic path",
+      "description": "`$dynamicRef` resolves to different `$dynamicAnchor`s depending on dynamic path (2020)",
       "compatibility": "=2020",
       "schema": {
         "$id": "https://test.json-schema.org/dynamic-ref-annotation/main",
