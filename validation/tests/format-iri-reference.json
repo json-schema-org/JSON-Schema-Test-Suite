@@ -164,6 +164,11 @@
                     "description": "a colon in the first segment preceded by a dot-segment",
                     "data": "./â:b",
                     "valid": true
+                },
+                {
+                    "description": "an IPvFuture host with an uppercase version letter is valid",
+                    "data": "//[V1.fe]/p",
+                    "valid": true
                 }
             ]
         }
