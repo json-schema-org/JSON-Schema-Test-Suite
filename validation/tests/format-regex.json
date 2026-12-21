@@ -102,6 +102,24 @@
                     "valid": false
                 },
                 {
+                    "description": "a group name starting with a digit is invalid",
+                    "comment": "https://tc39.es/ecma262/#prod-RegExpIdentifierStart a group name starts with an ID_Start code point, $ or _",
+                    "data": "(?<1a>x)",
+                    "valid": false
+                },
+                {
+                    "description": "a named backreference to an undefined group is invalid",
+                    "comment": "https://tc39.es/ecma262/#sec-patterns-static-semantics-early-errors it is a Syntax Error if GroupSpecifiersThatMatch(GroupName) is empty",
+                    "data": "(?<a>x)\\k<b>",
+                    "valid": false
+                },
+                {
+                    "description": "a PCRE start-of-pattern option is invalid",
+                    "comment": "https://tc39.es/ecma262/#sec-patterns a group cannot begin with a Quantifier, so (*UTF) is a syntax error",
+                    "data": "(*UTF)a",
+                    "valid": false
+                },
+                {
                     "description": "an empty regular expression is valid",
                     "data": "",
                     "valid": true
