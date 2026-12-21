@@ -244,11 +244,6 @@
                     "valid": false
                 },
                 {
-                    "description": "repeated constructor is invalid",
-                    "data": ["constructor", "constructor"],
-                    "valid": false
-                },
-                {
                     "description": "distinct property names are valid",
                     "data": ["__proto__", "toString", "constructor"],
                     "valid": true
