@@ -77,17 +77,24 @@ UNKNOWN_KEYWORD_TEST_CASES = {
 
 
 def dialect_applies(compatibility: str | None, target: int) -> bool:
-    is_valid: bool = True
-
+    constraints = []
     for constraint in (compatibility.split(",") if compatibility else []):
-        match = re.search(r"(?P<operator><=|>=|=)?(?P<version>\d+)", constraint)
+        match = re.fullmatch(r"(<=|=)?([0-9]+)", constraint)
         if not match:
             raise ValueError(f"Invalid compatibility string: {compatibility}")
 
-        operator: str = match.group("operator") or ">="
-        version: int = int(match.group("version"))
+        operator, version_text = match.groups()
+        if version_text not in DIALECT_ORDER and version_text != "9999":
+            raise ValueError(f"Unknown compatibility version: {version_text}")
 
-        if operator == ">=":
+        version = int(version_text)
+        if constraints and version <= constraints[-1][1]:
+            raise ValueError(f"Compatibility constraints are out of order: {compatibility}")
+        constraints.append((operator, version))
+
+    is_valid = True
+    for operator, version in constraints:
+        if operator is None:
             is_valid = target >= version
         elif operator == "<=":
             is_valid = target <= version
@@ -116,7 +123,19 @@ def load(path: Path):
     def reject_constant(token):
         raise ValueError(f"Invalid JSON numeric constant: {token}")
 
-    return json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_constant)
+    def unique_members(pairs):
+        members = {}
+        for name, value in pairs:
+            if name in members:
+                raise ValueError(f"Duplicate JSON object member: {name!r}")
+            members[name] = value
+        return members
+
+    return json.loads(
+        path.read_text(encoding="utf-8"),
+        parse_constant=reject_constant,
+        object_pairs_hook=unique_members,
+    )
 
 
 def load_cases(path: Path) -> list:
@@ -448,6 +467,30 @@ class JSONLoadingChecks(unittest.TestCase):
                 with self.subTest(text=text):
                     path.write_text(text, encoding="utf-8")
                     load(path)
+
+    def test_rejects_duplicate_object_members(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "duplicate.json"
+            for content in (
+                '{"name": "first", "name": "second"}',
+                r'{"data": {"name": "first", "n\u0061me": "second"}}',
+            ):
+                with self.subTest(content=content):
+                    path.write_text(content, encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "Duplicate JSON object member: 'name'"):
+                        load(path)
+
+    def test_accepts_same_member_name_in_distinct_objects(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "distinct.json"
+            path.write_text(
+                '{"name": "outer", "data": [{"name": "first"}, {"name": "second"}]}',
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                load(path),
+                {"name": "outer", "data": [{"name": "first"}, {"name": "second"}]},
+            )
 
 
 @unittest.skipIf(jsonschema is None, "jsonschema library not installed")
