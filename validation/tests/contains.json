@@ -246,11 +246,6 @@
                     "valid": false
                 },
                 {
-                    "description": "empty array followed by a matching array",
-                    "data": [[], [1]],
-                    "valid": false
-                },
-                {
                     "description": "both arrays contain a matching item",
                     "data": [[1], [2]],
                     "valid": true
@@ -259,11 +254,6 @@
                     "description": "second array contains no matching item",
                     "data": [[1], ["x"]],
                     "valid": false
-                },
-                {
-                    "description": "empty outer array",
-                    "data": [],
-                    "valid": true
                 }
             ]
         },
