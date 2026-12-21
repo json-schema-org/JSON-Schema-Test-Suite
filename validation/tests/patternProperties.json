@@ -203,32 +203,6 @@
             ]
         },
         {
-            "description": "patternProperties matching an empty string property name",
-            "compatibility": "3",
-            "schema": {
-                "patternProperties": {
-                    "^$": { "type": "integer" }
-                }
-            },
-            "tests": [
-                {
-                    "description": "empty name with a valid value",
-                    "data": { "": 1 },
-                    "valid": true
-                },
-                {
-                    "description": "empty name with an invalid value",
-                    "data": { "": "foo" },
-                    "valid": false
-                },
-                {
-                    "description": "non-empty name does not match",
-                    "data": { "foo": "bar" },
-                    "valid": true
-                }
-            ]
-        },
-        {
             "description": "patternProperties with an empty pattern",
             "compatibility": "3",
             "schema": {

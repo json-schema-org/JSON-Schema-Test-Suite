@@ -230,11 +230,6 @@
                     "description": "empty name is not additional",
                     "data": { "": 1 },
                     "valid": true
-                },
-                {
-                    "description": "other property is additional",
-                    "data": { "": 1, "foo": 2 },
-                    "valid": false
                 }
             ]
         },

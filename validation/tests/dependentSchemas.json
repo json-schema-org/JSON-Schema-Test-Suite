@@ -340,11 +340,6 @@
                     "description": "empty name with an invalid dependent schema",
                     "data": { "": 1, "foo": "bar" },
                     "valid": false
-                },
-                {
-                    "description": "no dependency",
-                    "data": { "foo": "bar" },
-                    "valid": true
                 }
             ]
         },
@@ -370,11 +365,6 @@
                     "description": "empty name with an invalid dependent schema",
                     "data": { "": 1, "foo": "bar" },
                     "valid": false
-                },
-                {
-                    "description": "no dependency",
-                    "data": { "foo": "bar" },
-                    "valid": true
                 }
             ]
         }

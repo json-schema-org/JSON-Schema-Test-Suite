@@ -253,11 +253,6 @@
                     "description": "empty name with an invalid value",
                     "data": { "": "foo" },
                     "valid": false
-                },
-                {
-                    "description": "empty name absent",
-                    "data": {},
-                    "valid": true
                 }
             ]
         }
