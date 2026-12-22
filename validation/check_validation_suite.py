@@ -537,6 +537,35 @@ class SchemaKeywordsChecks(unittest.TestCase):
         self.assertEqual(found, {("2019", "$schema"), ("2019", "minimum")})
 
 
+@unittest.skipIf(jsonschema is None, "jsonschema library not installed")
+class ExternalSchemaChecks(unittest.TestCase):
+    def check_external_schema(self, compatibility, schema):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "external.json"
+            case = {
+                "compatibility": compatibility,
+                "schema": {},
+                "externalSchemas": {"https://example.com/schema": schema},
+            }
+            path.write_text(json.dumps([case]), encoding="utf-8")
+            checks = ValidationSuiteChecks("test_all_schemas_are_valid")
+            checks.test_files = [path]
+            checks.test_all_schemas_are_valid()
+
+    def test_rejects_boolean_schemas_before_draft_6(self):
+        for dialect in ("3", "4"):
+            for schema in (True, False):
+                with self.subTest(dialect=dialect, schema=schema):
+                    message = f"invalid under release {dialect}"
+                    with self.assertRaisesRegex(AssertionError, message):
+                        self.check_external_schema(f"={dialect}", schema)
+
+    def test_accepts_boolean_schemas_from_draft_6(self):
+        for schema in (True, False):
+            with self.subTest(schema=schema):
+                self.check_external_schema("6", schema)
+
+
 class ValidationSuiteChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -623,10 +652,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                             )
 
                 for uri, external_schema in case.get("externalSchemas", {}).items():
-                    if isinstance(external_schema, bool):
-                        continue
-
-                    if "$schema" in external_schema:
+                    if isinstance(external_schema, dict) and "$schema" in external_schema:
                         Validator = jsonschema.validators.validator_for(external_schema)
 
                         try:
