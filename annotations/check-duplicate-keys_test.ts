@@ -20,3 +20,11 @@ Deno.test("allows the same key in separate objects", () => {
   const json = '{"name": 1, "data": [{"name": 2}, {"name": 3}]}';
   doesNotThrow(() => checkDuplicateKeys(json, "fixture.json"));
 });
+
+Deno.test("rejects duplicate keys after exiting a nested object", () => {
+  const json = '{"name": 1, "child": {}, "name": 2}';
+  throws(
+    () => checkDuplicateKeys(json, "fixture.json"),
+    /duplicate JSON key "name"/,
+  );
+});
