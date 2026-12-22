@@ -167,9 +167,10 @@ FUNCTION isCompatible(compatibility, versionUnderTest):
     RETURN isValid
 ```
 
-The constraints are combined as a disjunction over releases: each term describes
-a range (or single release) that the test case is compatible with, and the test
-case applies to a dialect if it matches any of them.
+A bare number followed by a `<=` constraint describes a single range, so
+`6,<=2019` means draft-06 through draft2019-09. Any other constraint stands on
+its own. The test case applies to a dialect if the dialect is in any of the
+resulting ranges.
 
 ### Test Case Tags
 
