@@ -135,8 +135,9 @@
                     "valid": true
                 },
                 {
-                    "description": "hypothetical version 6",
-                    "data": "99c17cbb-656f-664a-940f-1a4568f03487",
+                    "description": "valid version 6",
+                    "comment": "https://www.rfc-editor.org/rfc/rfc9562#appendix-A.5",
+                    "data": "1ec9414c-232a-6b00-b3c8-9f6bdeced846",
                     "valid": true
                 },
                 {
