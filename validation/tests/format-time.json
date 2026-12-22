@@ -220,6 +220,11 @@
                     "valid": true
                 },
                 {
+                    "description": "a valid time with UTC conversion on the next day",
+                    "data": "17:00:00-07:00",
+                    "valid": true
+                },
+                {
                     "description": "time with unknown local offset is valid",
                     "comment": "RFC 3339 section 4.3 (unknown local offset)",
                     "data": "12:34:56-00:00",
