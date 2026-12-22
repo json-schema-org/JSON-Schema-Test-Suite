@@ -698,6 +698,87 @@
             ]
         },
         {
+            "description": "remote HTTP ref with JSON Pointer fragment and different $id",
+            "compatibility": "2019",
+            "schema": { "$ref": "http://localhost:1234/different-id-ref-string.json#/$defs/bar" },
+            "externalSchemas": {
+                "http://localhost:1234/different-id-ref-string.json": {
+                    "$id": "http://localhost:1234/real-id-ref-string.json",
+                    "$defs": {
+                        "bar": { "type": "string" }
+                    }
+                }
+            },
+            "tests": [
+                {
+                    "description": "number is invalid",
+                    "data": 1,
+                    "valid": false
+                },
+                {
+                    "description": "string is valid",
+                    "data": "foo",
+                    "valid": true
+                }
+            ]
+        },
+        {
+            "description": "remote HTTP ref with $anchor fragment and different $id",
+            "compatibility": "2019",
+            "schema": { "$ref": "http://localhost:1234/different-id-anchor.json#bar" },
+            "externalSchemas": {
+                "http://localhost:1234/different-id-anchor.json": {
+                    "$id": "http://localhost:1234/real-id-anchor.json",
+                    "$defs": {
+                        "bar": {
+                            "$anchor": "bar",
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "tests": [
+                {
+                    "description": "number is invalid",
+                    "data": 1,
+                    "valid": false
+                },
+                {
+                    "description": "string is valid",
+                    "data": "foo",
+                    "valid": true
+                }
+            ]
+        },
+        {
+            "description": "remote HTTP $dynamicRef with $dynamicAnchor fragment and different $id",
+            "compatibility": "2020",
+            "schema": { "$dynamicRef": "http://localhost:1234/different-id-dynamic-anchor.json#bar" },
+            "externalSchemas": {
+                "http://localhost:1234/different-id-dynamic-anchor.json": {
+                    "$id": "http://localhost:1234/real-id-dynamic-anchor.json",
+                    "$defs": {
+                        "bar": {
+                            "$dynamicAnchor": "bar",
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "tests": [
+                {
+                    "description": "number is invalid",
+                    "data": 1,
+                    "valid": false
+                },
+                {
+                    "description": "string is valid",
+                    "data": "foo",
+                    "valid": true
+                }
+            ]
+        },
+        {
             "description": "remote HTTP ref with different URN $id",
             "compatibility": "2019",
             "schema": { "$ref": "http://localhost:1234/urn-ref-string.json" },
