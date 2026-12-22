@@ -176,6 +176,9 @@ def schema_identifiers(schema, specification, base_uri=""):
     raw_id = specification.id_of(schema)
     if raw_id is not None:
         resolved = urljoin(base_uri, raw_id) if base_uri else raw_id
+        uri, fragment = urldefrag(resolved)
+        if uri and not fragment:
+            resolved = uri
         yield "id", resolved
         if not raw_id.startswith("#"):
             base_uri = urldefrag(resolved).url
@@ -752,6 +755,30 @@ class SchemaIdentifiersChecks(unittest.TestCase):
                 ("2020", "anchor", "https://example.com/a.json#dup"),
                 ("9999", "anchor", "https://example.com/a.json#dup"),
             ],
+        )
+
+    def test_normalizes_empty_trailing_fragment_in_ids(self):
+        cases = [
+            {
+                "description": "without fragment",
+                "compatibility": "=7",
+                "schema": {"$id": "https://example.com/a.json"},
+            },
+            {
+                "description": "empty trailing fragment",
+                "compatibility": "=7",
+                "schema": {"$id": "https://example.com/a.json#"},
+            },
+            {
+                "description": "non-empty fragment control",
+                "compatibility": "=7",
+                "schema": {"$id": "https://example.com/a.json#other"},
+            },
+        ]
+        dups = find_duplicate_identifiers([("a.json", cases)])
+        self.assertEqual(
+            [(d, kind, ident) for d, kind, ident, *_ in dups],
+            [("7", "id", "https://example.com/a.json")],
         )
 
 
