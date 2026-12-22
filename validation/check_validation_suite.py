@@ -15,6 +15,7 @@ import re
 import sys
 import tempfile
 import unittest
+from copy import copy
 from pathlib import Path
 
 try:
@@ -141,6 +142,15 @@ def load(path: Path):
 def load_cases(path: Path) -> list:
     suite = load(path)
     return suite["tests"] if isinstance(suite, dict) else suite
+
+
+def check_fixture_schema(validator, schema):
+    # Some fixture patterns use ECMAScript syntax that Python cannot compile.
+    format_checker = copy(validator.FORMAT_CHECKER)
+    if format_checker is not None:
+        format_checker.checkers = format_checker.checkers.copy()
+        format_checker.checkers.pop("regex", None)
+    validator.check_schema(schema, format_checker=format_checker)
 
 
 def schema_keywords(schema, specification):
@@ -537,6 +547,29 @@ class SchemaKeywordsChecks(unittest.TestCase):
         self.assertEqual(found, {("2019", "$schema"), ("2019", "minimum")})
 
 
+@unittest.skipIf(jsonschema is None, "jsonschema library not installed")
+class SchemaValidationChecks(unittest.TestCase):
+    def test_schema_check_preserves_the_validator_format_checker(self):
+        checker = DIALECT_VALIDATORS["2020"].FORMAT_CHECKER
+        original_checkers = checker.checkers.copy()
+        self.addCleanup(checker.checkers.update, original_checkers)
+
+        with tempfile.TemporaryDirectory() as directory:
+            case_file = Path(directory) / "pattern.json"
+            case_file.write_text(
+                json.dumps([{
+                    "compatibility": "=2020",
+                    "schema": {"pattern": r"\p{Letter}"},
+                }]),
+                encoding="utf-8",
+            )
+            checks = ValidationSuiteChecks("test_all_schemas_are_valid")
+            checks.test_files = [case_file]
+            checks.test_all_schemas_are_valid()
+
+        self.assertEqual(checker.checkers, original_checkers)
+
+
 class ValidationSuiteChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -603,19 +636,13 @@ class ValidationSuiteChecks(unittest.TestCase):
                     if dialect not in DIALECT_VALIDATORS:
                         continue
                     Validator = DIALECT_VALIDATORS[dialect]
-                    # Valid (optional test) schemas contain regexes which
-                    # aren't valid Python regexes, so skip checking it
-                    format_checker = getattr(Validator, "FORMAT_CHECKER", None)
-                    if format_checker is not None:
-                        format_checker.checkers.pop("regex", None)
-
                     with self.subTest(
                         file=path.name,
                         case=case.get("description"),
                         dialect=dialect,
                     ):
                         try:
-                            Validator.check_schema(schema)
+                            check_fixture_schema(Validator, schema)
                         except jsonschema.SchemaError as e:
                             self.fail(
                                 f"Schema is invalid under release {dialect} "
@@ -630,7 +657,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                         Validator = jsonschema.validators.validator_for(external_schema)
 
                         try:
-                            Validator.check_schema(external_schema)
+                            check_fixture_schema(Validator, external_schema)
                         except jsonschema.SchemaError as e:
                             self.fail(
                                 f"External schema {uri!r} is invalid:\n{e.message}"
@@ -643,7 +670,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                             Validator = DIALECT_VALIDATORS[dialect]
 
                             try:
-                                Validator.check_schema(external_schema)
+                                check_fixture_schema(Validator, external_schema)
                             except jsonschema.SchemaError as e:
                                 self.fail(
                                     f"External schema {uri!r} is invalid under "
