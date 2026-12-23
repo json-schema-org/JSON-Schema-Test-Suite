@@ -16,7 +16,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from urllib.parse import urldefrag, urljoin
+from urllib.parse import urldefrag
 
 try:
     import jsonschema.validators
@@ -159,6 +159,89 @@ def schema_keywords(schema, specification):
         yield from schema_keywords(subschema, specification)
 
 
+_URI_REFERENCE_RE = re.compile(
+    r"^(?:([^:/?#]+):)?(?://([^/?#]*))?([^?#]*)(?:\?([^#]*))?(?:#(.*))?\Z",
+    re.DOTALL,
+)
+
+
+def _remove_dot_segments(path: str) -> str:
+    """Resolve '.' and '..' path segments per RFC 3986 Section 5.2.4."""
+    output = ""
+    while path:
+        if path.startswith("../"):
+            path = path[3:]
+        elif path.startswith("./"):
+            path = path[2:]
+        elif path.startswith("/./") or path == "/.":
+            path = "/" + path[3:]
+        elif path.startswith("/../") or path == "/..":
+            path = "/" + path[4:]
+            slash = output.rfind("/")
+            output = output[:slash] if slash != -1 else ""
+        elif path in (".", ".."):
+            path = ""
+        else:
+            start = 1 if path.startswith("/") else 0
+            next_slash = path.find("/", start)
+            if next_slash == -1:
+                output += path
+                path = ""
+            else:
+                output += path[:next_slash]
+                path = path[next_slash:]
+    return output
+
+
+def _merge_paths(base_authority: str | None, base_path: str, ref_path: str) -> str:
+    """Merge a relative path with a base path per RFC 3986 Section 5.2.3."""
+    if base_authority is not None and not base_path:
+        return "/" + ref_path
+    slash = base_path.rfind("/")
+    if slash == -1:
+        return ref_path
+    return base_path[: slash + 1] + ref_path
+
+
+def _resolve_uri_reference(base_uri: str, ref: str) -> str:
+    """
+    Resolve a URI reference against a base URI per RFC 3986 Section 5.2.
+
+    Unlike urllib.parse.urljoin, this preserves empty path segments (e.g.
+    "parts//leaf") when merging relative references.
+    """
+    b_scheme, b_auth, b_path, b_query, _ = _URI_REFERENCE_RE.match(base_uri).groups()
+    r_scheme, r_auth, r_path, r_query, r_frag = _URI_REFERENCE_RE.match(ref).groups()
+
+    if r_scheme is not None:
+        t_scheme, t_auth, t_query = r_scheme, r_auth, r_query
+        t_path = _remove_dot_segments(r_path)
+    elif r_auth is not None:
+        t_scheme, t_auth, t_query = b_scheme, r_auth, r_query
+        t_path = _remove_dot_segments(r_path)
+    elif not r_path:
+        t_scheme, t_auth, t_path = b_scheme, b_auth, b_path
+        t_query = r_query if r_query is not None else b_query
+    elif r_path.startswith("/"):
+        t_scheme, t_auth, t_query = b_scheme, b_auth, r_query
+        t_path = _remove_dot_segments(r_path)
+    else:
+        t_scheme, t_auth, t_query = b_scheme, b_auth, r_query
+        t_path = _remove_dot_segments(_merge_paths(b_auth, b_path, r_path))
+
+    parts = []
+    if t_scheme is not None:
+        parts.append(f"{t_scheme}:")
+    if t_auth is not None:
+        parts.append(f"//{t_auth}")
+    parts.append(t_path)
+    if t_query is not None:
+        parts.append(f"?{t_query}")
+    if r_frag is not None:
+        parts.append(f"#{r_frag}")
+    return "".join(parts)
+
+
 def schema_identifiers(schema, specification, base_uri=""):
     """
     Yield (kind, resolved_identifier) for schema identifiers ($id/id, $anchor,
@@ -175,7 +258,7 @@ def schema_identifiers(schema, specification, base_uri=""):
         )
     raw_id = specification.id_of(schema)
     if raw_id is not None:
-        resolved = urljoin(base_uri, raw_id) if base_uri else raw_id
+        resolved = _resolve_uri_reference(base_uri, raw_id) if base_uri else raw_id
         uri, fragment = urldefrag(resolved)
         if uri and not fragment:
             resolved = uri
@@ -779,6 +862,80 @@ class SchemaIdentifiersChecks(unittest.TestCase):
         self.assertEqual(
             [(d, kind, ident) for d, kind, ident, *_ in dups],
             [("7", "id", "https://example.com/a.json")],
+        )
+
+    def test_preserves_empty_path_segments_in_relative_ids(self):
+        for dialect, keyword in (
+            ("4", "id"),
+            ("6", "$id"),
+            ("7", "$id"),
+            ("2019", "$id"),
+            ("2020", "$id"),
+        ):
+            with self.subTest(dialect=dialect, keyword=keyword):
+                compat = f"={dialect}"
+                base_case = {
+                    "description": "relative empty segment",
+                    "compatibility": compat,
+                    "schema": {
+                        keyword: "https://example.org/root/schema",
+                        "allOf": [{keyword: "parts//leaf"}],
+                    },
+                }
+                colliding_case = {
+                    "description": "exact empty segment match",
+                    "compatibility": compat,
+                    "schema": {
+                        keyword: "https://example.org/root/parts//leaf",
+                    },
+                }
+                distinct_case = {
+                    "description": "collapsed segment non-match",
+                    "compatibility": compat,
+                    "schema": {
+                        keyword: "https://example.org/root/parts/leaf",
+                    },
+                }
+
+                dups = find_duplicate_identifiers(
+                    [("a.json", [base_case, colliding_case])]
+                )
+                self.assertEqual(
+                    [(d, kind, ident) for d, kind, ident, *_ in dups],
+                    [(dialect, "id", "https://example.org/root/parts//leaf")],
+                )
+                self.assertEqual(
+                    find_duplicate_identifiers(
+                        [("a.json", [base_case, distinct_case])]
+                    ),
+                    [],
+                )
+
+    def test_preserves_empty_path_segments_in_base_uri(self):
+        cases = [
+            {
+                "description": "base with empty segment",
+                "compatibility": "=2020",
+                "schema": {
+                    "$id": "https://example.org/root//schema",
+                    "allOf": [{"$id": "leaf"}],
+                },
+            },
+            {
+                "description": "exact base empty segment match",
+                "compatibility": "=2020",
+                "schema": {"$id": "https://example.org/root//leaf"},
+            },
+            {
+                "description": "collapsed base segment non-match",
+                "compatibility": "=2020",
+                "schema": {"$id": "https://example.org/root/leaf"},
+            },
+        ]
+        dups = find_duplicate_identifiers([("a.json", cases)])
+        self.assertEqual(
+            [(d, kind, ident) for d, kind, ident, *_ in dups],
+            [("2020", "id", "https://example.org/root//leaf")],
         )
 
 
