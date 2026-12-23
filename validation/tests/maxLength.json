@@ -49,6 +49,22 @@
                     "valid": false
                 }
             ]
+        },
+        {
+            "description": "maxLength = 0 means the string is empty",
+            "schema": { "maxLength": 0 },
+            "tests": [
+                {
+                    "description": "empty string is valid",
+                    "data": "",
+                    "valid": true
+                },
+                {
+                    "description": "one character is invalid",
+                    "data": "a",
+                    "valid": false
+                }
+            ]
         }
     ]
 }
