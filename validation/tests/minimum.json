@@ -142,6 +142,26 @@
                     "valid": true
                 }
             ]
+        },
+        {
+            "description": "exclusiveMinimum alongside a smaller minimum",
+            "compatibility": "6",
+            "schema": {
+                "minimum": 5,
+                "exclusiveMinimum": 10
+            },
+            "tests": [
+                {
+                    "description": "above both is valid",
+                    "data": 11,
+                    "valid": true
+                },
+                {
+                    "description": "above minimum but not above exclusiveMinimum is invalid",
+                    "data": 7,
+                    "valid": false
+                }
+            ]
         }
     ]
 }
