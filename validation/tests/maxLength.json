@@ -30,6 +30,12 @@
                     "description": "two graphemes is long enough",
                     "data": "\uD83D\uDCA9\uD83D\uDCA9",
                     "valid": true
+                },
+                {
+                    "description": "two graphemes of four code points is too long",
+                    "comment": "U+0065 U+0301 renders as one character but is two code points.",
+                    "data": "e\u0301e\u0301",
+                    "valid": false
                 }
             ]
         },
