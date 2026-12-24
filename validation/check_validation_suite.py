@@ -119,6 +119,10 @@ def collect(directory: Path, filename_filter: str | None = None):
             yield path
 
 
+def display_path(path: Path) -> str:
+    return path.relative_to(VALIDATION_DIR).as_posix()
+
+
 def load(path: Path):
     def reject_constant(token):
         raise ValueError(f"Invalid JSON numeric constant: {token}")
@@ -446,6 +450,15 @@ KNOWN = {
         }
 
 
+class DisplayPathChecks(unittest.TestCase):
+    def test_distinguishes_files_with_the_same_name(self):
+        self.assertEqual(display_path(VALIDATION_DIR / "a.json"), "a.json")
+        self.assertEqual(
+            display_path(VALIDATION_DIR / "optional" / "a.json"),
+            "optional/a.json",
+        )
+
+
 class JSONLoadingChecks(unittest.TestCase):
     def test_rejects_non_json_constants(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -563,11 +576,11 @@ class ValidationSuiteChecks(unittest.TestCase):
         All files contain valid JSON.
         """
         for path in self.test_files:
-            with self.subTest(path=path.name):
+            with self.subTest(path=display_path(path)):
                 try:
                     load_cases(path)
                 except ValueError as e:
-                    self.fail(f"{path.name} is not valid JSON: {e}")
+                    self.fail(f"{display_path(path)} is not valid JSON: {e}")
 
     @unittest.skipIf(jsonschema is None, "jsonschema library not installed")
     def test_suites_are_valid(self):
@@ -575,12 +588,12 @@ class ValidationSuiteChecks(unittest.TestCase):
         Validator = jsonschema.validators.validator_for(self.validation_schema)
         validator = Validator(self.validation_schema)
         for path in self.test_files:
-            with self.subTest(path=path.name):
+            with self.subTest(path=display_path(path)):
                 try:
                     validator.validate(load(path))
                 except jsonschema.ValidationError as e:
                     self.fail(
-                        f"{path.name} does not conform to "
+                        f"{display_path(path)} does not conform to "
                         f"validation-test-schema.json:\n{e.message}"
                     )
 
@@ -610,7 +623,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                         format_checker.checkers.pop("regex", None)
 
                     with self.subTest(
-                        file=path.name,
+                        file=display_path(path),
                         case=case.get("description"),
                         dialect=dialect,
                     ):
@@ -697,7 +710,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                     specification = DIALECT_SPECIFICATIONS[dialect]
 
                     with self.subTest(
-                        file=path.name,
+                        file=display_path(path),
                         case=case.get("description"),
                         dialect=dialect,
                     ):
@@ -723,7 +736,7 @@ class ValidationSuiteChecks(unittest.TestCase):
         for path in self.test_files:
             for i, case in enumerate(load_cases(path)):
                 compat = case.get("compatibility", "")
-                with self.subTest(file=path.name, case=case.get("description", i)):
+                with self.subTest(file=display_path(path), case=case.get("description", i)):
                     try:
                         dialect_applies(compat, 9999)
                     except ValueError as e:
@@ -735,7 +748,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                 compat = case.get("compatibility", "")
                 if compat == "9999":
                     continue
-                with self.subTest(file=path.name, case=case.get("description")):
+                with self.subTest(file=display_path(path), case=case.get("description")):
                     matches = [d for d in DIALECT_ORDER if dialect_applies(compat, int(d))]
                     self.assertTrue(
                         matches,
@@ -754,7 +767,7 @@ class ValidationSuiteChecks(unittest.TestCase):
             allow_schema = path.name in ALLOWED_SCHEMA_FILES
 
             for case in load_cases(path):
-                with self.subTest(file=path.name, case=case.get("description")):
+                with self.subTest(file=display_path(path), case=case.get("description")):
                     schema = case.get("schema", {})
 
                     if isinstance(schema, bool):
@@ -774,17 +787,17 @@ class ValidationSuiteChecks(unittest.TestCase):
         for path in self.test_files:
             cases = load_cases(path)
             descs = [c["description"] for c in cases]
-            with self.subTest(file=path.name):
+            with self.subTest(file=display_path(path)):
                 self.assertEqual(
                     len(descs), len(set(descs)),
-                    f"Duplicate case descriptions in {path.name}"
+                    f"Duplicate case descriptions in {display_path(path)}"
                 )
 
     def test_test_descriptions_unique_per_case(self):
         for path in self.test_files:
             for case in load_cases(path):
                 descs = [t["description"] for t in case.get("tests", [])]
-                with self.subTest(file=path.name, case=case.get("description")):
+                with self.subTest(file=display_path(path), case=case.get("description")):
                     self.assertEqual(
                         len(descs), len(set(descs)),
                         f"Duplicate test descriptions in case '{case.get('description')}'"
@@ -797,7 +810,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                     t["description"] for t in case.get("tests", [])
                 ]
                 for desc in all_descs:
-                    with self.subTest(file=path.name, desc=desc):
+                    with self.subTest(file=display_path(path), desc=desc):
                         self.assertNotRegex(desc, r"\bshould\b")
                         self.assertNotRegex(desc, r"(?i)\btest(s)? that\b")
 
@@ -815,7 +828,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                 for d in DIALECT_ORDER:
                     if dialect_applies(compat, int(d)):
                         coverage[d] += 1
-            print(f"\n  {path.name}: {len(cases)} case(s)")
+            print(f"\n  {display_path(path)}: {len(cases)} case(s)")
             print(f"    Coverage by dialect: {coverage}")
         print(f"\n  Total cases checked: {total_cases}")
 
