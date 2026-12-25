@@ -204,6 +204,24 @@
                     "comment": "RFC 3986, Appendix A: no production admits %x0A.",
                     "data": "/p\n",
                     "valid": false
+                },
+                {
+                    "description": "a square bracket in a query",
+                    "comment": "RFC 3986, Section 3.4: query = *( pchar / \"/\" / \"?\" ), and square brackets are not in pchar.",
+                    "data": "?[",
+                    "valid": false
+                },
+                {
+                    "description": "a square bracket in a fragment",
+                    "comment": "RFC 3986, Section 3.5: fragment = *( pchar / \"/\" / \"?\" ), and square brackets are not in pchar.",
+                    "data": "#]",
+                    "valid": false
+                },
+                {
+                    "description": "an invalid percent-encoding in a query",
+                    "comment": "RFC 3986, Section 2.1 and 3.4: pct-encoded = \"%\" HEXDIG HEXDIG.",
+                    "data": "?%zz",
+                    "valid": false
                 }
             ]
         }
