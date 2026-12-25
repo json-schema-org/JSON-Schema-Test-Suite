@@ -59,6 +59,12 @@
                     "valid": true
                 },
                 {
+                    "description": "canonically equivalent strings with different code points are unique",
+                    "data": ["ä", "ä"],
+                    "comment": "U+00E4 and U+0061 U+0308",
+                    "valid": true
+                },
+                {
                     "description": "non-unique array of strings is invalid",
                     "data": ["foo", "bar", "foo"],
                     "valid": false
