@@ -149,6 +149,49 @@
                     "valid": false
                 }
             ]
+        },
+        {
+            "description": "maximum of zero",
+            "schema": { "maximum": 0 },
+            "tests": [
+                {
+                    "description": "below zero is valid",
+                    "data": -1,
+                    "valid": true
+                },
+                {
+                    "description": "zero is valid",
+                    "data": 0,
+                    "valid": true
+                },
+                {
+                    "description": "above zero is invalid",
+                    "data": 1,
+                    "valid": false
+                }
+            ]
+        },
+        {
+            "description": "exclusiveMaximum of zero",
+            "compatibility": "6",
+            "schema": { "exclusiveMaximum": 0 },
+            "tests": [
+                {
+                    "description": "below zero is valid",
+                    "data": -1,
+                    "valid": true
+                },
+                {
+                    "description": "zero is invalid",
+                    "data": 0,
+                    "valid": false
+                },
+                {
+                    "description": "above zero is invalid",
+                    "data": 1,
+                    "valid": false
+                }
+            ]
         }
     ]
 }
