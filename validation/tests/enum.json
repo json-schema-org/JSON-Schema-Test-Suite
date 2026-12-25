@@ -503,6 +503,32 @@
                     "valid": false
                 }
             ]
+        },
+        {
+            "description": "enum with array compares item order",
+            "schema": { "enum": [[1, 2]] },
+            "tests": [
+                {
+                    "description": "same items in the same order is valid",
+                    "data": [1, 2],
+                    "valid": true
+                },
+                {
+                    "description": "same items in a different order is invalid",
+                    "data": [2, 1],
+                    "valid": false
+                },
+                {
+                    "description": "array with a missing item is invalid",
+                    "data": [1],
+                    "valid": false
+                },
+                {
+                    "description": "array with an additional item is invalid",
+                    "data": [1, 2, 3],
+                    "valid": false
+                }
+            ]
         }
     ]
 }
