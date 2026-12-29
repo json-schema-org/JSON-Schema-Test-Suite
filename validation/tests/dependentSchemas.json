@@ -27,6 +27,11 @@
                     "valid": true
                 },
                 {
+                    "description": "a null value still triggers the dependent schema",
+                    "data": { "bar": null },
+                    "valid": false
+                },
+                {
                     "description": "wrong type",
                     "data": { "foo": "quux", "bar": 2 },
                     "valid": false
@@ -81,6 +86,11 @@
                     "description": "no dependency",
                     "data": { "foo": "quux" },
                     "valid": true
+                },
+                {
+                    "description": "a null value still triggers the dependent schema",
+                    "data": { "bar": null },
+                    "valid": false
                 },
                 {
                     "description": "wrong type",
