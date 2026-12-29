@@ -190,6 +190,34 @@
             ]
         },
         {
+            "description": "enum with boolean and numeric object property values",
+            "schema": {
+                "enum": [{ "a": true }, { "a": 0 }]
+            },
+            "tests": [
+                {
+                    "description": "the boolean property matches",
+                    "data": { "a": true },
+                    "valid": true
+                },
+                {
+                    "description": "one does not match true inside an object",
+                    "data": { "a": 1 },
+                    "valid": false
+                },
+                {
+                    "description": "the numeric property matches",
+                    "data": { "a": 0 },
+                    "valid": true
+                },
+                {
+                    "description": "false does not match zero inside an object",
+                    "data": { "a": false },
+                    "valid": false
+                }
+            ]
+        },
+        {
             "description": "enum with false does not match 0",
             "schema": {
                 "enum": [false]
