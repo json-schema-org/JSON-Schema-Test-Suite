@@ -589,6 +589,9 @@ class ValidationSuiteChecks(unittest.TestCase):
         """
         Each test case schema must be valid under the metaschema of every
         dialect its compatibility field covers.
+
+        Formats aren't checked because some schemas contain regexes which
+        aren't valid Python regexes.
         """
         for path in self.test_files:
             for case in load_cases(path):
@@ -603,19 +606,13 @@ class ValidationSuiteChecks(unittest.TestCase):
                     if dialect not in DIALECT_VALIDATORS:
                         continue
                     Validator = DIALECT_VALIDATORS[dialect]
-                    # Valid (optional test) schemas contain regexes which
-                    # aren't valid Python regexes, so skip checking it
-                    format_checker = getattr(Validator, "FORMAT_CHECKER", None)
-                    if format_checker is not None:
-                        format_checker.checkers.pop("regex", None)
-
                     with self.subTest(
                         file=path.name,
                         case=case.get("description"),
                         dialect=dialect,
                     ):
                         try:
-                            Validator.check_schema(schema)
+                            Validator.check_schema(schema, format_checker=None)
                         except jsonschema.SchemaError as e:
                             self.fail(
                                 f"Schema is invalid under release {dialect} "
@@ -630,7 +627,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                         Validator = jsonschema.validators.validator_for(external_schema)
 
                         try:
-                            Validator.check_schema(external_schema)
+                            Validator.check_schema(external_schema, format_checker=None)
                         except jsonschema.SchemaError as e:
                             self.fail(
                                 f"External schema {uri!r} is invalid:\n{e.message}"
@@ -643,7 +640,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                             Validator = DIALECT_VALIDATORS[dialect]
 
                             try:
-                                Validator.check_schema(external_schema)
+                                Validator.check_schema(external_schema, format_checker=None)
                             except jsonschema.SchemaError as e:
                                 self.fail(
                                     f"External schema {uri!r} is invalid under "
