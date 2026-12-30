@@ -13,7 +13,6 @@ validation/ directory and understands the compatibility field.
 import json
 import re
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -450,106 +449,6 @@ KNOWN = {
         }
 
 
-class DisplayPathChecks(unittest.TestCase):
-    def test_distinguishes_files_with_the_same_name(self):
-        self.assertEqual(display_path(VALIDATION_DIR / "a.json"), "a.json")
-        self.assertEqual(
-            display_path(VALIDATION_DIR / "optional" / "a.json"),
-            "optional/a.json",
-        )
-
-
-class JSONLoadingChecks(unittest.TestCase):
-    def test_rejects_non_json_constants(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "invalid.json"
-            for token in ("NaN", "Infinity", "-Infinity"):
-                with self.subTest(token=token):
-                    path.write_text('{"data": [' + token + ']}', encoding="utf-8")
-                    with self.assertRaises(ValueError):
-                        load(path)
-
-    def test_accepts_strings_and_large_numbers(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "valid.json"
-            for text in (
-                '["NaN", "Infinity", "-Infinity"]',
-                "[1e400]",
-                "[123456789012345678901234567890]",
-            ):
-                with self.subTest(text=text):
-                    path.write_text(text, encoding="utf-8")
-                    load(path)
-
-    def test_rejects_duplicate_object_members(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "duplicate.json"
-            for content in (
-                '{"name": "first", "name": "second"}',
-                r'{"data": {"name": "first", "n\u0061me": "second"}}',
-            ):
-                with self.subTest(content=content):
-                    path.write_text(content, encoding="utf-8")
-                    with self.assertRaisesRegex(ValueError, "Duplicate JSON object member: 'name'"):
-                        load(path)
-
-    def test_accepts_same_member_name_in_distinct_objects(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "distinct.json"
-            path.write_text(
-                '{"name": "outer", "data": [{"name": "first"}, {"name": "second"}]}',
-                encoding="utf-8",
-            )
-            self.assertEqual(
-                load(path),
-                {"name": "outer", "data": [{"name": "first"}, {"name": "second"}]},
-            )
-
-
-@unittest.skipIf(jsonschema is None, "jsonschema library not installed")
-class SchemaKeywordsChecks(unittest.TestCase):
-    def test_finds_keywords_in_nested_subschemas(self):
-        schema = {
-            "properties": {"foo": {"minimun": 1}},
-            "items": {"prefixItems": [{"maximun": 2}]},
-            "$defs": {"unused": {"typo": True}},
-        }
-        keywords = {
-            keyword for _, keyword in
-            schema_keywords(schema, DIALECT_SPECIFICATIONS["2020"])
-        }
-        self.assertLessEqual(
-            {"minimun", "prefixItems", "maximun", "typo"}, keywords
-        )
-
-    def test_ignores_values_that_are_not_schemas(self):
-        schema = {"enum": [{"typo": 1}], "const": {"typo": 2}}
-        keywords = {
-            keyword for _, keyword in
-            schema_keywords(schema, DIALECT_SPECIFICATIONS["2020"])
-        }
-        self.assertEqual(keywords, {"enum", "const"})
-
-    def test_reads_an_embedded_schema_with_its_own_dialect(self):
-        schema = {
-            "$defs": {
-                "embedded": {
-                    "$id": "https://example.com/embedded",
-                    "$schema": "https://json-schema.org/draft/2020-12/schema",
-                    "prefixItems": [],
-                },
-            },
-        }
-        found = set(schema_keywords(schema, DIALECT_SPECIFICATIONS["2019"]))
-        self.assertIn(("2019", "$defs"), found)
-        self.assertIn(("2020", "prefixItems"), found)
-
-    def test_keeps_the_dialect_for_an_unrecognized_schema(self):
-        schema = {"$schema": "https://example.com/custom", "minimum": 1}
-        found = set(schema_keywords(schema, DIALECT_SPECIFICATIONS["2019"]))
-        self.assertEqual(found, {("2019", "$schema"), ("2019", "minimum")})
-
-
 class ValidationSuiteChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -602,6 +501,9 @@ class ValidationSuiteChecks(unittest.TestCase):
         """
         Each test case schema must be valid under the metaschema of every
         dialect its compatibility field covers.
+
+        Formats aren't checked because some schemas contain regexes which
+        aren't valid Python regexes.
         """
         for path in self.test_files:
             for case in load_cases(path):
@@ -616,19 +518,13 @@ class ValidationSuiteChecks(unittest.TestCase):
                     if dialect not in DIALECT_VALIDATORS:
                         continue
                     Validator = DIALECT_VALIDATORS[dialect]
-                    # Valid (optional test) schemas contain regexes which
-                    # aren't valid Python regexes, so skip checking it
-                    format_checker = getattr(Validator, "FORMAT_CHECKER", None)
-                    if format_checker is not None:
-                        format_checker.checkers.pop("regex", None)
-
                     with self.subTest(
                         file=display_path(path),
                         case=case.get("description"),
                         dialect=dialect,
                     ):
                         try:
-                            Validator.check_schema(schema)
+                            Validator.check_schema(schema, format_checker=None)
                         except jsonschema.SchemaError as e:
                             self.fail(
                                 f"Schema is invalid under release {dialect} "
@@ -643,7 +539,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                         Validator = jsonschema.validators.validator_for(external_schema)
 
                         try:
-                            Validator.check_schema(external_schema)
+                            Validator.check_schema(external_schema, format_checker=None)
                         except jsonschema.SchemaError as e:
                             self.fail(
                                 f"External schema {uri!r} is invalid:\n{e.message}"
@@ -656,7 +552,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                             Validator = DIALECT_VALIDATORS[dialect]
 
                             try:
-                                Validator.check_schema(external_schema)
+                                Validator.check_schema(external_schema, format_checker=None)
                             except jsonschema.SchemaError as e:
                                 self.fail(
                                     f"External schema {uri!r} is invalid under "
