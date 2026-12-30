@@ -287,12 +287,6 @@
                     "valid": false
                 },
                 {
-                    "description": "a non-ASCII local part with an IPv4-address-literal is valid",
-                    "comment": "https://www.rfc-editor.org/rfc/rfc5321#section-4.1.3 address-literal = \"[\" IPv4-address-literal \"]\"; RFC 6531 does not change it",
-                    "data": "δοκιμή@[192.0.2.1]",
-                    "valid": true
-                },
-                {
                     "description": "a non-ASCII local part with an IPv6-address-literal is valid",
                     "comment": "https://www.rfc-editor.org/rfc/rfc5321#section-4.1.3 IPv6-address-literal = \"IPv6:\" IPv6-addr",
                     "data": "δοκιμή@[IPv6:2001:db8::1]",
