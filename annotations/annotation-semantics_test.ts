@@ -37,5 +37,5 @@ Deno.test("rejects malformed annotation metadata", () => {
         }],
       }],
     }],
-  }).length, 3);
+  }).length, 4);
 });
