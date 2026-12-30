@@ -21,6 +21,23 @@ Deno.test("accepts valid annotation locations and schema locations", () => {
   }), []);
 });
 
+Deno.test("uses URI-reference grammar for schema locations", () => {
+  assertEquals(validateAnnotationSemantics({
+    suite: [{
+      tests: [{
+        assertions: [{
+          location: "/foo",
+          keyword: "title",
+          expected: {
+            "": "Empty references are valid",
+            "//example.com:abc/p": "Invalid port",
+          },
+        }],
+      }],
+    }],
+  }).length, 1);
+});
+
 Deno.test("rejects malformed annotation metadata", () => {
   assertEquals(validateAnnotationSemantics({
     suite: [{

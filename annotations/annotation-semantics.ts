@@ -1,3 +1,5 @@
+import { isUriReference } from "npm:@hyperjump/json-schema-formats";
+
 const DIALECTS = new Set(["3", "4", "6", "7", "2019", "2020", "9999"]);
 
 function isJsonPointer(value: unknown): value is string {
@@ -13,12 +15,6 @@ function isJsonPointer(value: unknown): value is string {
     }
     return true;
   });
-}
-
-function isUriReference(value: unknown): value is string {
-  if (typeof value !== "string" || value.length === 0) return false;
-  if (/[\u0000-\u0020<>"{}|\\^`]/u.test(value)) return false;
-  return !/%(?![0-9a-f]{2})/iu.test(value);
 }
 
 function isCompatibility(value: unknown): value is string {
