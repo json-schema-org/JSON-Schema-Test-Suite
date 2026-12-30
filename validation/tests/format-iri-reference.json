@@ -125,6 +125,18 @@
                     "valid": false
                 },
                 {
+                    "description": "a private-use character (U+E000) in a path is invalid",
+                    "comment": "RFC 3987, Section 2.2: iprivate (%xE000-F8FF) is permitted only in iquery, not in ipchar or ipath.",
+                    "data": "/\uE000",
+                    "valid": false
+                },
+                {
+                    "description": "a C1 control character (U+0080) in a path is invalid",
+                    "comment": "RFC 3987, Section 2.2: ucschar begins at %xA0, excluding %x80-9F.",
+                    "data": "/\u0080",
+                    "valid": false
+                },
+                {
                     "description": "a trailing newline after a valid IRI Reference is invalid",
                     "data": "/âππ\n",
                     "valid": false
