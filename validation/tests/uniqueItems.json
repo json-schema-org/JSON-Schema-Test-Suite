@@ -130,6 +130,16 @@
                     "valid": true
                 },
                 {
+                    "description": "an empty object followed by an empty array is unique",
+                    "data": [{}, []],
+                    "valid": true
+                },
+                {
+                    "description": "an empty array followed by an empty object is unique",
+                    "data": [[], {}],
+                    "valid": true
+                },
+                {
                     "description": "unique heterogeneous types are valid",
                     "data": [{}, [1], true, null, 1, "{}"],
                     "valid": true
