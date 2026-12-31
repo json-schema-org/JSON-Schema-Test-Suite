@@ -63,6 +63,21 @@
             ]
         },
         {
+            "description": "empty pattern with additionalProperties",
+            "comment": "an empty regular expression matches every property name",
+            "schema": {
+                "patternProperties": { "": {} },
+                "additionalProperties": false
+            },
+            "tests": [
+                {
+                    "description": "a property matching the empty pattern is not additional",
+                    "data": { "foo": 1 },
+                    "valid": true
+                }
+            ]
+        },
+        {
             "description": "additionalProperties with schema",
             "specification": [ { "core":"10.3.2.3", "quote": "The value of \"additionalProperties\" MUST be a valid JSON Schema." } ],
             "schema": {
