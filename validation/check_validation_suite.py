@@ -531,9 +531,14 @@ class ValidationSuiteChecks(unittest.TestCase):
                     if isinstance(external_schema, bool):
                         continue
 
-                    if "$schema" in external_schema:
-                        Validator = jsonschema.validators.validator_for(external_schema)
-
+                    Validator = (
+                        jsonschema.validators.validator_for(
+                            external_schema, default=None
+                        )
+                        if isinstance(external_schema.get("$schema"), str)
+                        else None
+                    )
+                    if Validator is not None:
                         try:
                             Validator.check_schema(external_schema, format_checker=None)
                         except jsonschema.SchemaError as e:
