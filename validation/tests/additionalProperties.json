@@ -37,6 +37,16 @@
                     "valid": true
                 },
                 {
+                    "description": "ignores null",
+                    "data": null,
+                    "valid": true
+                },
+                {
+                    "description": "ignores booleans",
+                    "data": true,
+                    "valid": true
+                },
+                {
                     "description": "patternProperties are not additional properties",
                     "data": { "foo":1, "vroom": 2 },
                     "valid": true
