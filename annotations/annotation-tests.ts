@@ -1,6 +1,7 @@
 #!/usr/bin/env deno
 import { validate } from "npm:@hyperjump/json-schema/draft-07";
 import { BASIC } from "npm:@hyperjump/json-schema/experimental";
+import { validateAnnotationSemantics } from "./annotation-semantics.ts";
 
 const validateTestSuite = await validate("./annotations/test-suite.schema.json");
 
@@ -13,13 +14,15 @@ for await (const entry of Deno.readDir("./annotations/tests")) {
     const suite = JSON.parse(json);
 
     const output = validateTestSuite(suite, BASIC);
+    const semanticErrors = validateAnnotationSemantics(suite, entry.name);
 
-    if (output.valid) {
+    if (output.valid && semanticErrors.length === 0) {
       console.log(`\x1b[32m✔\x1b[0m ${entry.name}`);
     } else {
       isValid = false;
       console.log(`\x1b[31m✖\x1b[0m ${entry.name}`);
-      console.log(output);
+      if (!output.valid) console.log(output);
+      for (const error of semanticErrors) console.log(error);
     }
   }
 }

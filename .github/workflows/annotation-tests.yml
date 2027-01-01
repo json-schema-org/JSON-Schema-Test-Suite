@@ -19,3 +19,6 @@ jobs:
 
       - name: Validate annotation tests
         run: deno --node-modules-dir=auto --allow-read --no-prompt annotations/annotation-tests.ts
+
+      - name: Test annotation semantic validation
+        run: deno test --no-prompt annotations/annotation-semantics_test.ts
