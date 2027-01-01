@@ -18,6 +18,11 @@
                     "valid": true
                 },
                 {
+                    "description": "a required property with a null value is present",
+                    "data": { "foo": null },
+                    "valid": true
+                },
+                {
                     "description": "non-present required property is invalid",
                     "data": { "bar": 1 },
                     "valid": false
@@ -38,6 +43,11 @@
                 {
                     "description": "present required property is valid",
                     "data": { "foo": 1 },
+                    "valid": true
+                },
+                {
+                    "description": "a required property with a null value is present",
+                    "data": { "foo": null },
                     "valid": true
                 },
                 {
