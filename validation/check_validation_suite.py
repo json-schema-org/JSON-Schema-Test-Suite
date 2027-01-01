@@ -538,12 +538,17 @@ class ValidationSuiteChecks(unittest.TestCase):
                     if "$schema" in external_schema:
                         Validator = jsonschema.validators.validator_for(external_schema)
 
-                        try:
-                            Validator.check_schema(external_schema, format_checker=None)
-                        except jsonschema.SchemaError as e:
-                            self.fail(
-                                f"External schema {uri!r} is invalid:\n{e.message}"
-                            )
+                        with self.subTest(
+                            file=display_path(path),
+                            case=case.get("description"),
+                            uri=uri,
+                        ):
+                            try:
+                                Validator.check_schema(external_schema, format_checker=None)
+                            except jsonschema.SchemaError as e:
+                                self.fail(
+                                    f"External schema {uri!r} is invalid:\n{e.message}"
+                                )
                     else:
                         for dialect in applicable:
                             if dialect not in DIALECT_VALIDATORS:
@@ -551,13 +556,19 @@ class ValidationSuiteChecks(unittest.TestCase):
 
                             Validator = DIALECT_VALIDATORS[dialect]
 
-                            try:
-                                Validator.check_schema(external_schema, format_checker=None)
-                            except jsonschema.SchemaError as e:
-                                self.fail(
-                                    f"External schema {uri!r} is invalid under "
-                                    f"release {dialect}:\n{e.message}"
-                                )
+                            with self.subTest(
+                                file=display_path(path),
+                                case=case.get("description"),
+                                uri=uri,
+                                dialect=dialect,
+                            ):
+                                try:
+                                    Validator.check_schema(external_schema, format_checker=None)
+                                except jsonschema.SchemaError as e:
+                                    self.fail(
+                                        f"External schema {uri!r} is invalid under "
+                                        f"release {dialect}:\n{e.message}"
+                                    )
 
     @unittest.skipIf(jsonschema is None, "jsonschema library not installed")
     def test_schemas_do_not_use_unknown_keywords(self):
