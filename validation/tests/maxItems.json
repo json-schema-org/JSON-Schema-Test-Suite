@@ -44,6 +44,22 @@
                     "valid": false
                 }
             ]
+        },
+        {
+            "description": "maxItems = 0 means the array is empty",
+            "schema": { "maxItems": 0 },
+            "tests": [
+                {
+                    "description": "no items is valid",
+                    "data": [],
+                    "valid": true
+                },
+                {
+                    "description": "one item is invalid",
+                    "data": [1],
+                    "valid": false
+                }
+            ]
         }
     ]
 }
