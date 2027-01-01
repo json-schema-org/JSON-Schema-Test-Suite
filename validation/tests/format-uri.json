@@ -72,6 +72,16 @@
                     "valid": true
                 },
                 {
+                    "description": "a percent-encoded number sign is valid in a fragment",
+                    "data": "https://example.org/#a%23b",
+                    "valid": true
+                },
+                {
+                    "description": "a literal number sign is invalid in a fragment",
+                    "data": "https://example.org/#a#b",
+                    "valid": false
+                },
+                {
                     "description": "a valid URL with URL-encoded stuff",
                     "data": "http://foo.bar/?q=Test%20URL-encoded%20stuff",
                     "valid": true
