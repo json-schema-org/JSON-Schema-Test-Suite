@@ -131,6 +131,16 @@ def main():
             dialects = applicable_dialects(test_case.get("compatibility", ""))
 
             for each in specifications:
+                if not isinstance(each, dict) or len(each.keys() - {"quote"}) != 1:
+                    sys.stdout.write(annotation(
+                        path=path,
+                        line=line_number_of(path, test_case),
+                        level="error",
+                        title="Invalid specification reference",
+                        message="Expected exactly one reference and an optional quote",
+                    ))
+                    continue
+
                 each = dict(each)
                 quote = each.pop("quote", "")
                 (key, section), = each.items()
