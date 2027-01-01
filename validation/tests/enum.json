@@ -402,6 +402,27 @@
             ]
         },
         {
+            "description": "enum with object",
+            "schema": { "enum": [{ "foo": "bar", "baz": "bax" }] },
+            "tests": [
+                {
+                    "description": "same object is valid",
+                    "data": { "foo": "bar", "baz": "bax" },
+                    "valid": true
+                },
+                {
+                    "description": "same object with different property order is valid",
+                    "data": { "baz": "bax", "foo": "bar" },
+                    "valid": true
+                },
+                {
+                    "description": "another object is invalid",
+                    "data": { "foo": "bar" },
+                    "valid": false
+                }
+            ]
+        },
+        {
             "description": "empty enum",
             "compatibility": "2019",
             "schema": {
