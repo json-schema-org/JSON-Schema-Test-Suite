@@ -464,6 +464,11 @@
                     "description": "invalid maxContains and minContains",
                     "data": [1, 1],
                     "valid": false
+                },
+                {
+                    "description": "ignores non-array instances",
+                    "data": "x",
+                    "valid": true
                 }
             ]
         },
