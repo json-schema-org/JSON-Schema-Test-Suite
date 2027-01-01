@@ -646,6 +646,11 @@
                     "valid": true
                 },
                 {
+                    "description": "non-empty array with no matching items",
+                    "data": [2],
+                    "valid": true
+                },
+                {
                     "description": "one matching item",
                     "data": [1],
                     "valid": false
