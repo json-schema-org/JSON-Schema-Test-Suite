@@ -122,6 +122,27 @@
                     "valid": true
                 }
             ]
+        },
+        {
+            "description": "possessive quantifiers and atomic groups are not valid ECMA 262",
+            "comment": "https://tc39.es/ecma262/#sec-patterns ECMA 262 does not support possessive quantifiers or atomic groups (accepted by PCRE, Java, Ruby, and Python 3.11+).",
+            "compatibility": "<=3,7",
+            "tags": ["format-assertion"],
+            "schema": {
+                "format": "regex"
+            },
+            "tests": [
+                {
+                    "description": "a possessive quantifier a++ is not valid ECMA 262",
+                    "data": "a++",
+                    "valid": false
+                },
+                {
+                    "description": "an atomic group (?>...) is not valid ECMA 262",
+                    "data": "(?>abc)",
+                    "valid": false
+                }
+            ]
         }
     ]
 }
