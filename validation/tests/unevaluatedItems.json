@@ -1184,6 +1184,60 @@
             ]
         },
         {
+            "description": "unevaluatedItems ignores contains in a subschema that fails maxContains",
+            "comment": "The true subschema keeps anyOf valid when maxContains fails",
+            "compatibility": "2020",
+            "schema": {
+                "anyOf": [
+                    {
+                        "contains": { "type": "string" },
+                        "maxContains": 1
+                    },
+                    true
+                ],
+                "unevaluatedItems": false
+            },
+            "tests": [
+                {
+                    "description": "maxContains passes, the matching item is evaluated",
+                    "data": ["foo"],
+                    "valid": true
+                },
+                {
+                    "description": "maxContains fails, the matching items are unevaluated",
+                    "data": ["foo", "bar"],
+                    "valid": false
+                }
+            ]
+        },
+        {
+            "description": "unevaluatedItems ignores contains in a subschema that fails minContains",
+            "comment": "The true subschema keeps anyOf valid when minContains fails",
+            "compatibility": "2020",
+            "schema": {
+                "anyOf": [
+                    {
+                        "contains": { "type": "string" },
+                        "minContains": 2
+                    },
+                    true
+                ],
+                "unevaluatedItems": false
+            },
+            "tests": [
+                {
+                    "description": "minContains passes, the matching items are evaluated",
+                    "data": ["foo", "bar"],
+                    "valid": true
+                },
+                {
+                    "description": "minContains fails, the matching item is unevaluated",
+                    "data": ["foo"],
+                    "valid": false
+                }
+            ]
+        },
+        {
             "description": "non-array instances are valid",
             "compatibility": "2019",
             "schema": {
