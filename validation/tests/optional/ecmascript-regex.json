@@ -600,6 +600,25 @@
                     "valid": true
                 }
             ]
+        },
+        {
+            "description": "\\b in patterns treats only ASCII letters, digits and underscore as word characters",
+            "schema": {
+                "type": "string",
+                "pattern": "\\bcat"
+            },
+            "tests": [
+                {
+                    "description": "boundary between a non-ASCII letter and c",
+                    "data": "βcat",
+                    "valid": true
+                },
+                {
+                    "description": "no boundary between two ASCII letters",
+                    "data": "bcat",
+                    "valid": false
+                }
+            ]
         }
     ]
 }
