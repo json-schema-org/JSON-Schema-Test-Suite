@@ -447,6 +447,11 @@ KNOWN = {
 
 class ValidationSuiteChecks(unittest.TestCase):
     @classmethod
+    def cases_for(cls, path: Path) -> list:
+        suite = cls.test_suites[path]
+        return suite["tests"] if isinstance(suite, dict) else suite
+
+    @classmethod
     def setUpClass(cls):
         cls.file_filter = getattr(cls, "_file_filter", None)
         cls.test_files = list(collect(VALIDATION_DIR, cls.file_filter))
@@ -456,6 +461,17 @@ class ValidationSuiteChecks(unittest.TestCase):
                 + (f" matching {cls.file_filter}" if cls.file_filter else "")
             )
         print(f"\nChecking {len(cls.test_files)} file(s) in {VALIDATION_DIR}")
+
+        cls.test_suites = {}
+        cls.parse_errors = {}
+
+        for path in cls.test_files:
+            try:
+                cls.test_suites[path] = load(path)
+            except (ValueError, OSError) as error:
+                cls.parse_errors[path] = error
+
+        cls.valid_test_files = list(cls.test_suites)
 
         if VALIDATION_SCHEMA_PATH.exists():
             cls.validation_schema = load(VALIDATION_SCHEMA_PATH)
@@ -470,22 +486,19 @@ class ValidationSuiteChecks(unittest.TestCase):
         """
         All files contain valid JSON.
         """
-        for path in self.test_files:
+        for path, error in self.parse_errors.items():
             with self.subTest(path=path.name):
-                try:
-                    load_cases(path)
-                except ValueError as e:
-                    self.fail(f"{path.name} is not valid JSON: {e}")
+                self.fail(f"{path.name} is not valid JSON: {error}")
 
     @unittest.skipIf(jsonschema is None, "jsonschema library not installed")
     def test_suites_are_valid(self):
 
         Validator = jsonschema.validators.validator_for(self.validation_schema)
         validator = Validator(self.validation_schema)
-        for path in self.test_files:
+        for path in self.valid_test_files:
             with self.subTest(path=path.name):
                 try:
-                    validator.validate(load(path))
+                    validator.validate(self.test_suites[path])
                 except jsonschema.ValidationError as e:
                     self.fail(
                         f"{path.name} does not conform to "
@@ -501,8 +514,8 @@ class ValidationSuiteChecks(unittest.TestCase):
         Formats aren't checked because some schemas contain regexes which
         aren't valid Python regexes.
         """
-        for path in self.test_files:
-            for case in load_cases(path):
+        for path in self.valid_test_files:
+            for case in self.cases_for(path):
                 compat = case.get("compatibility", "")
                 if compat == "9999":
                     continue
@@ -573,11 +586,11 @@ class ValidationSuiteChecks(unittest.TestCase):
         Mirrors test_arbitrary_schemas_do_not_use_unknown_keywords in
         bin/jsonschema_suite, adapted for compatibility-based dialect selection.
         """
-        for path in self.test_files:
+        for path in self.valid_test_files:
             if path.name in UNKNOWN_KEYWORD_TEST_FILES:
                 continue
 
-            for case in load_cases(path):
+            for case in self.cases_for(path):
                 if "unknown keyword" in case.get("description", ""):
                     continue
                 allowed = UNKNOWN_KEYWORD_TEST_CASES.get(
@@ -625,8 +638,8 @@ class ValidationSuiteChecks(unittest.TestCase):
                             )
 
     def test_compatibility_syntax_is_valid(self):
-        for path in self.test_files:
-            for i, case in enumerate(load_cases(path)):
+        for path in self.valid_test_files:
+            for i, case in enumerate(self.cases_for(path)):
                 compat = case.get("compatibility", "")
                 with self.subTest(file=path.name, case=case.get("description", i)):
                     try:
@@ -635,8 +648,8 @@ class ValidationSuiteChecks(unittest.TestCase):
                         self.fail(str(e))
 
     def test_each_case_applies_to_at_least_one_dialect(self):
-        for path in self.test_files:
-            for case in load_cases(path):
+        for path in self.valid_test_files:
+            for case in self.cases_for(path):
                 compat = case.get("compatibility", "")
                 if compat == "9999":
                     continue
@@ -654,11 +667,11 @@ class ValidationSuiteChecks(unittest.TestCase):
         schemas so they stay compatible with as many dialects as possible.
         """
 
-        for path in self.test_files:
+        for path in self.valid_test_files:
 
             allow_schema = path.name in ALLOWED_SCHEMA_FILES
 
-            for case in load_cases(path):
+            for case in self.cases_for(path):
                 with self.subTest(file=path.name, case=case.get("description")):
                     schema = case.get("schema", {})
 
@@ -676,8 +689,8 @@ class ValidationSuiteChecks(unittest.TestCase):
                     )
 
     def test_case_descriptions_unique_per_file(self):
-        for path in self.test_files:
-            cases = load_cases(path)
+        for path in self.valid_test_files:
+            cases = self.cases_for(path)
             descs = [c["description"] for c in cases]
             with self.subTest(file=path.name):
                 self.assertEqual(
@@ -686,8 +699,8 @@ class ValidationSuiteChecks(unittest.TestCase):
                 )
 
     def test_test_descriptions_unique_per_case(self):
-        for path in self.test_files:
-            for case in load_cases(path):
+        for path in self.valid_test_files:
+            for case in self.cases_for(path):
                 descs = [t["description"] for t in case.get("tests", [])]
                 with self.subTest(file=path.name, case=case.get("description")):
                     self.assertEqual(
@@ -696,8 +709,8 @@ class ValidationSuiteChecks(unittest.TestCase):
                     )
 
     def test_descriptions_do_not_use_modal_verbs(self):
-        for path in self.test_files:
-            for case in load_cases(path):
+        for path in self.valid_test_files:
+            for case in self.cases_for(path):
                 all_descs = [case["description"]] + [
                     t["description"] for t in case.get("tests", [])
                 ]
@@ -711,8 +724,8 @@ class ValidationSuiteChecks(unittest.TestCase):
         Print a compatibility coverage summary (runs last due to zzz_).
         """
         total_cases = 0
-        for path in self.test_files:
-            cases = load_cases(path)
+        for path in self.valid_test_files:
+            cases = self.cases_for(path)
             total_cases += len(cases)
             coverage = {d: 0 for d in DIALECT_ORDER}
             for case in cases:
