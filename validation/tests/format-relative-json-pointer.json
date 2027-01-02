@@ -155,6 +155,11 @@
                     "valid": false
                 },
                 {
+                    "description": "octothorpe as a reference token in the json-pointer part",
+                    "data": "1/#/foo/bar",
+                    "valid": true
+                },
+                {
                     "description": "empty reference tokens in the json-pointer part",
                     "data": "0//",
                     "valid": true
