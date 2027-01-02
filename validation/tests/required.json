@@ -205,6 +205,44 @@
             ]
         },
         {
+            "description": "required matches property names without Unicode normalization (boolean)",
+            "compatibility": "=3",
+            "schema": {
+                "properties": {
+                    "\u00e4": { "required": true }
+                }
+            },
+            "tests": [
+                {
+                    "description": "the exact property name is present",
+                    "data": { "\u00e4": 1 },
+                    "valid": true
+                },
+                {
+                    "description": "a decomposed spelling does not satisfy the requirement",
+                    "data": { "a\u0308": 1 },
+                    "valid": false
+                }
+            ]
+        },
+        {
+            "description": "required matches property names without Unicode normalization",
+            "compatibility": "4",
+            "schema": { "required": ["\u00e4"] },
+            "tests": [
+                {
+                    "description": "the exact property name is present",
+                    "data": { "\u00e4": 1 },
+                    "valid": true
+                },
+                {
+                    "description": "a decomposed spelling does not satisfy the requirement",
+                    "data": { "a\u0308": 1 },
+                    "valid": false
+                }
+            ]
+        },
+        {
             "description": "required with an empty string property name",
             "compatibility": "4",
             "schema": { "required": [""] },
