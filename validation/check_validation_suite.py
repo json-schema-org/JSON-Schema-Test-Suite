@@ -528,10 +528,7 @@ class ValidationSuiteChecks(unittest.TestCase):
                             )
 
                 for uri, external_schema in case.get("externalSchemas", {}).items():
-                    if isinstance(external_schema, bool):
-                        continue
-
-                    if "$schema" in external_schema:
+                    if isinstance(external_schema, dict) and "$schema" in external_schema:
                         Validator = jsonschema.validators.validator_for(external_schema)
 
                         try:
