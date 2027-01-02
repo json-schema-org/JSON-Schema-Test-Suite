@@ -1654,6 +1654,69 @@
                     "valid": false
                 }
             ]
+        },
+        {
+            "description": "base URI change in not subschema (id)",
+            "compatibility": "=4",
+            "schema": {
+                "properties": {
+                    "x": { "type": "string" }
+                },
+                "not": {
+                    "id": "http://example.com/base-uri-change-not-id.json",
+                    "properties": {
+                        "x": { "type": "integer" }
+                    },
+                    "allOf": [
+                        { "$ref": "#/properties/x" }
+                    ]
+                }
+            },
+            "tests": [
+                {
+                    "description": "string passes not because inner subschema requires integer",
+                    "data": "foo",
+                    "valid": true
+                },
+                {
+                    "description": "integer fails not because inner subschema requires integer",
+                    "data": 1,
+                    "valid": false
+                }
+            ]
+        },
+        {
+            "description": "base URI change in oneOf subschema (id)",
+            "compatibility": "=4",
+            "schema": {
+                "properties": {
+                    "x": { "type": "string" }
+                },
+                "oneOf": [
+                    {},
+                    {
+                        "id": "http://example.com/base-uri-change-oneof-id.json",
+                        "properties": {
+                            "x": { "type": "integer" }
+                        },
+                        "allOf": [
+                            { "$ref": "#/properties/x" }
+                        ]
+                    }
+                ]
+            },
+            "tests": [
+                {
+                    "description": "string matches only the first branch",
+                    "data": "foo",
+                    "valid": true
+                },
+                {
+                    "description": "integer matches both branches",
+                    "data": 1,
+                    "valid": false
+                }
+            ]
         }
     ]
 }
