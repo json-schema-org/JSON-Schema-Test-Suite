@@ -79,6 +79,11 @@
                     "valid": false
                 },
                 {
+                    "description": "both patterns match but only the integer check fails",
+                    "data": { "aaaa": 18.5 },
+                    "valid": false
+                },
+                {
                     "description": "an invalid due to the other is invalid",
                     "data": { "aaaa": 31 },
                     "valid": false
